@@ -31,6 +31,7 @@ const ICONES = {
   editar: `<svg viewBox="0 0 24 24" ${ATRIBUTOS_TRAZO}><path d="M4 20h4l10-10-4-4L4 16z"/><path d="m14 6 4 4"/></svg>`,
   excluir: `<svg viewBox="0 0 24 24" ${ATRIBUTOS_TRAZO}><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>`,
   imprimir: `<svg viewBox="0 0 24 24" ${ATRIBUTOS_TRAZO}><path d="M7 9V3h10v6"/><path d="M7 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v7H7z"/></svg>`,
+  chave: `<svg viewBox="0 0 24 24" ${ATRIBUTOS_TRAZO}><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8"/><path d="m17 6 2 2"/><path d="m14 9 2 2"/></svg>`,
   visualizar: `<svg viewBox="0 0 24 24" ${ATRIBUTOS_TRAZO}><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>`
 };
 

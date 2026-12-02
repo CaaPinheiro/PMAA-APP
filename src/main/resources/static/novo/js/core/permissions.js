@@ -1,6 +1,10 @@
 /**
- * Perfis e regras de apresentação/acesso.
- * Não substitui a autorização do backend.
+ * Perfis e regras de apresentação.
+ *
+ * O papel vem do objeto `integrapmaa_usuario` gravado no login — nunca do
+ * payload decodificado do JWT, que não é prova de autorização. Estas funções
+ * apenas decidem o que exibir; cada endpoint protegido é verificado pelo
+ * Spring Security.
  */
 export const ROLES = Object.freeze({
   ADMINISTRADOR: 'ADMINISTRADOR',

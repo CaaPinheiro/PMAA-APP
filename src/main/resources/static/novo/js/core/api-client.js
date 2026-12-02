@@ -1,4 +1,6 @@
-import { API_BASE, STORAGE_KEYS } from './config.js';
+import { API_BASE, MENSAGENS } from './config.js';
+import { tokenExpirado } from './jwt.js';
+import { lerToken } from './session-store.js';
 
 /** Erro normalizado de uma chamada à API. */
 export class ApiError extends Error {
@@ -11,18 +13,32 @@ export class ApiError extends Error {
 }
 
 /**
- * Handler executado quando a API responde 401 em uma chamada autenticada.
- * Registrado por `app.js` para evitar dependência circular entre o cliente
- * HTTP e a sessão.
+ * Handler executado quando a API rejeita a sessão (401, ou 403 com token local
+ * já vencido). Registrado por `app.js` para evitar dependência circular entre o
+ * cliente HTTP e a sessão.
  */
 let aoExpirarSessao = null;
 
+/**
+ * Evita avisos e redirecionamentos repetidos quando várias requisições falham
+ * ao mesmo tempo por sessão expirada.
+ */
+let sessaoExpiradaNotificada = false;
+
 export function definirHandlerSessaoExpirada(handler) {
   aoExpirarSessao = handler;
+  sessaoExpiradaNotificada = false;
 }
 
-function tokenAtual() {
-  return localStorage.getItem(STORAGE_KEYS.token);
+/** Reabilita a notificação após um novo login. */
+export function reiniciarNotificacaoSessao() {
+  sessaoExpiradaNotificada = false;
+}
+
+function notificarSessaoExpirada() {
+  if (sessaoExpiradaNotificada) return;
+  sessaoExpiradaNotificada = true;
+  if (aoExpirarSessao) aoExpirarSessao();
 }
 
 /**
@@ -44,7 +60,7 @@ export async function request(metodo, caminho, opcoes = {}) {
     signal
   };
 
-  const token = tokenAtual();
+  const token = lerToken();
   if (token) config.headers.Authorization = 'Bearer ' + token;
   if (body !== undefined) config.body = JSON.stringify(body);
 
@@ -60,18 +76,28 @@ export async function request(metodo, caminho, opcoes = {}) {
 
   const dados = await resposta.json().catch(() => null);
 
+  // 401: requisição sem autenticação válida. A sessão local deixa de valer.
   if (resposta.status === 401) {
-    if (sessao && aoExpirarSessao) aoExpirarSessao();
+    if (sessao) notificarSessaoExpirada();
     throw new ApiError(
-      (dados && dados.mensagem) || 'Sua sessão expirou. Entre novamente.',
+      (dados && dados.mensagem) || MENSAGENS.sessaoExpirada,
       401,
       dados
     );
   }
 
+  // 403: usuário identificado sem permissão para a operação. O backend atual
+  // não possui ponto de entrada 401, então requisições sem autenticação válida
+  // também chegam como 403; nesse caso o token local já está vencido (ou é
+  // ilegível) e a sessão precisa ser encerrada. Fora disso, apenas informamos.
   if (resposta.status === 403 && sessao) {
+    if (token && tokenExpirado(token)) {
+      notificarSessaoExpirada();
+      throw new ApiError(MENSAGENS.sessaoExpirada, 403, dados);
+    }
+
     throw new ApiError(
-      (dados && dados.mensagem) || 'Acesso negado. Esta operação exige perfil de administrador.',
+      (dados && dados.mensagem) || MENSAGENS.acessoNegado,
       403,
       dados
     );

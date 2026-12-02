@@ -1,6 +1,9 @@
 import { APP_BASE } from './config.js';
-import { getCurrentUser, isAuthenticated } from './auth.js';
+import { restaurarSessao } from './auth.js';
 import { hasRole } from './permissions.js';
+
+/** Parâmetro de consulta usado para devolver o usuário ao destino original. */
+export const PARAM_REDIRECT = 'redirect';
 
 /**
  * Roteador com History API.
@@ -14,6 +17,7 @@ import { hasRole } from './permissions.js';
 let rotas = [];
 let renderizador = null;
 let rotaNaoEncontrada = null;
+let aoAcessoNegado = null;
 
 function normalizar(caminho) {
   if (!caminho) return '/';
@@ -36,6 +40,11 @@ export function definirRotaNaoEncontrada(rota) {
   rotaNaoEncontrada = rota;
 }
 
+/** Notificação de acesso negado; a apresentação fica a cargo da aplicação. */
+export function definirHandlerAcessoNegado(handler) {
+  aoAcessoNegado = handler;
+}
+
 /** URL absoluta de uma rota interna (inclui o prefixo temporario). */
 export function urlPara(caminho) {
   return APP_BASE + normalizar(caminho);
@@ -55,21 +64,31 @@ export function consultaAtual() {
 }
 
 /**
- * Verifica se a rota pode ser exibida para a sessao atual.
+ * Verifica se a rota pode ser exibida para a sessão informada.
+ * A sessão é recebida por parâmetro para que a restauração aconteça uma única
+ * vez por navegação.
+ *
+ * @param {{ publica?: boolean, redirecionarSeAutenticado?: boolean, papeis?: string[] }} rota
+ * @param {{ papel?: string } | null} usuario
  * @returns {{ redirecionar: string, negado?: boolean } | null}
  */
-export function guardarRota(rota) {
-  if (rota.publica) return null;
+export function guardarRota(rota, usuario = restaurarSessao()) {
+  if (rota.publica) {
+    if (rota.redirecionarSeAutenticado && usuario) {
+      return { redirecionar: '/dashboard' };
+    }
+    return null;
+  }
 
-  if (!isAuthenticated()) {
+  if (!usuario) {
     const atual = caminhoAtual();
     const destino = atual === '/' || atual === '/login'
       ? '/login'
-      : '/login?redirect=' + encodeURIComponent(atual);
+      : '/login?' + PARAM_REDIRECT + '=' + encodeURIComponent(atual);
     return { redirecionar: destino };
   }
 
-  if (rota.papeis && !hasRole(getCurrentUser(), rota.papeis)) {
+  if (rota.papeis && !hasRole(usuario, rota.papeis)) {
     return { redirecionar: '/dashboard', negado: true };
   }
 
@@ -85,9 +104,14 @@ async function processar() {
     return;
   }
 
+  let usuario = null;
+
   if (rota) {
-    const bloqueio = guardarRota(rota);
+    usuario = restaurarSessao();
+    const bloqueio = guardarRota(rota, usuario);
+
     if (bloqueio) {
+      if (bloqueio.negado && aoAcessoNegado) aoAcessoNegado(rota.caminho);
       navegar(bloqueio.redirecionar, { substituir: true });
       return;
     }
@@ -97,7 +121,7 @@ async function processar() {
     document.title = rota.titulo + ' – Integra PMAA';
   }
 
-  await renderizador(rota, { caminho, consulta: consultaAtual() });
+  await renderizador(rota, { caminho, consulta: consultaAtual(), usuario });
 }
 
 /** Navega para uma rota interna e atualiza a tela. */

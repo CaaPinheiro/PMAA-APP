@@ -755,6 +755,13 @@ body.is-modal-open {
   color: var(--color-text-primary);
 }
 
+/* ---------- Formulários ---------- */
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
 /* ---------- Seções de formulário ---------- */
 .form-section {
   display: flex;

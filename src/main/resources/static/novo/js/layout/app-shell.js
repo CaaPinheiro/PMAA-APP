@@ -7,11 +7,17 @@ const CONSULTA_MOBILE = '(max-width: 767px)';
 /**
  * Shell persistente: sidebar (fixa no desktop, sobreposta no mobile) e área
  * de conteúdo. O estado de recolhimento fica aqui; a sidebar apenas reflete.
+ *
+ * @param {{ aoSair: () => void, aoAlterarSenha: () => void }} acoes
  */
-export function criarAppShell({ aoSair }) {
+export function criarAppShell({ aoSair, aoAlterarSenha }) {
   let recolhida = false;
 
-  const sidebar = criarSidebar({ aoSair, aoAlternarRecolhimento: alternarRecolhimento });
+  const sidebar = criarSidebar({
+    aoSair,
+    aoAlterarSenha,
+    aoAlternarRecolhimento: alternarRecolhimento
+  });
 
   const menuTrigger = el('button', {
     type: 'button',

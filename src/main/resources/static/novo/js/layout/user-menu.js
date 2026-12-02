@@ -3,13 +3,13 @@ import { roleLabel } from '../core/permissions.js';
 import { icone } from './icons.js';
 
 /**
- * Menu do usuário no rodapé da sidebar.
- * Fecha com Escape ou clique fora; devolve o foco ao gatilho quando fechado
- * por teclado.
+ * Menu do usuário no rodapé da sidebar: identificação, troca de senha e saída.
+ * Fecha com Escape, clique fora ou quando o foco sai do menu; devolve o foco ao
+ * gatilho quando fechado por teclado.
  *
- * @param {{ aoSair: () => void }} acoes
+ * @param {{ aoSair: () => void, aoAlterarSenha: () => void }} acoes
  */
-export function criarMenuUsuario({ aoSair }) {
+export function criarMenuUsuario({ aoSair, aoAlterarSenha }) {
   const nome = el('span', { class: 'user-menu__name' });
   const papel = el('span', { class: 'user-menu__role' });
   const avatar = el('span', { class: 'user-menu__avatar', 'aria-hidden': 'true', text: '?' });
@@ -31,7 +31,27 @@ export function criarMenuUsuario({ aoSair }) {
     ]
   );
 
-  const painel = el('div', { class: 'user-menu__panel', role: 'menu', id: 'user-menu-panel', hidden: true }, [itemSair]);
+  const itemSenha = el(
+    'button',
+    {
+      type: 'button',
+      class: 'user-menu__item',
+      role: 'menuitem',
+      onclick: () => {
+        fechar({ devolverFoco: false });
+        aoAlterarSenha();
+      }
+    },
+    [
+      el('span', { class: 'icone icone--sm', html: icone('chave') }),
+      el('span', { text: 'Trocar senha' })
+    ]
+  );
+
+  const painel = el('div', { class: 'user-menu__panel', role: 'menu', id: 'user-menu-panel', hidden: true }, [
+    itemSenha,
+    itemSair
+  ]);
 
   const gatilho = el(
     'button',
@@ -60,9 +80,9 @@ export function criarMenuUsuario({ aoSair }) {
     gatilho.setAttribute('aria-expanded', String(valor));
   }
 
-  function abrir() {
+  function abrir({ focarUltimo = false } = {}) {
     definirAberto(true);
-    itemSair.focus();
+    (focarUltimo ? itemSair : itemSenha).focus();
   }
 
   function fechar({ devolverFoco = true } = {}) {
@@ -74,14 +94,32 @@ export function criarMenuUsuario({ aoSair }) {
   gatilho.addEventListener('keydown', (evento) => {
     if (evento.key === 'ArrowUp') {
       evento.preventDefault();
+      abrir({ focarUltimo: true });
+    } else if (evento.key === 'ArrowDown') {
+      evento.preventDefault();
       abrir();
     }
   });
 
   painel.addEventListener('keydown', (evento) => {
+    const itens = [itemSenha, itemSair];
+    const indice = itens.indexOf(document.activeElement);
+
     if (evento.key === 'Escape') {
       evento.preventDefault();
       fechar();
+    } else if (evento.key === 'ArrowDown') {
+      evento.preventDefault();
+      itens[(indice + 1) % itens.length].focus();
+    } else if (evento.key === 'ArrowUp') {
+      evento.preventDefault();
+      itens[(indice - 1 + itens.length) % itens.length].focus();
+    }
+  });
+
+  elemento.addEventListener('focusout', (evento) => {
+    if (aberto && !elemento.contains(evento.relatedTarget)) {
+      definirAberto(false);
     }
   });
 

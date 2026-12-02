@@ -14,3 +14,9 @@ export const STORAGE_KEYS = Object.freeze({
   user: 'integrapmaa_usuario',
   notice: 'integrapmaa_aviso'
 });
+
+/** Mensagens compartilhadas entre cliente HTTP, sessão e navegação. */
+export const MENSAGENS = Object.freeze({
+  sessaoExpirada: 'Sua sessão expirou. Entre novamente.',
+  acessoNegado: 'Acesso negado. Esta operação exige perfil de administrador.'
+});

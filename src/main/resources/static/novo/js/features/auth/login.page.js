@@ -1,9 +1,9 @@
 import { el } from '../../shared/utils/dom.js';
 import { consumirAviso, login } from '../../core/auth.js';
-import { navegar } from '../../core/router.js';
+import { PARAM_REDIRECT, navegar } from '../../core/router.js';
 
 function destinoSeguro(consulta) {
-  const destino = consulta && consulta.get('redirect');
+  const destino = consulta && consulta.get(PARAM_REDIRECT);
   if (!destino || !destino.startsWith('/') || destino.startsWith('//')) {
     return '/dashboard';
   }

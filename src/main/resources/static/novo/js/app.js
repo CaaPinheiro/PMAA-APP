@@ -1,7 +1,9 @@
 import { definirHandlerSessaoExpirada } from './core/api-client.js';
-import { getCurrentUser, logout, registrarAviso } from './core/auth.js';
+import { logout, registrarAviso } from './core/auth.js';
+import { MENSAGENS } from './core/config.js';
 import {
   caminhoAtual,
+  definirHandlerAcessoNegado,
   definirRenderizador,
   definirRotaNaoEncontrada,
   definirRotas,
@@ -14,6 +16,8 @@ import { renderizarLogin } from './features/auth/login.page.js';
 import { renderizarDashboard } from './features/dashboard/dashboard.page.js';
 import { renderizarNaoEncontrada } from './features/not-found/not-found.page.js';
 import { renderizarEmConstrucao } from './features/em-construcao.page.js';
+import { abrirTrocaDeSenha } from './features/auth/change-password.modal.js';
+import { mostrarToast } from './shared/components/toast.js';
 
 const raiz = document.getElementById('app-root');
 
@@ -22,7 +26,13 @@ let shell = null;
 
 const ROTAS = [
   { caminho: '/', redirecionar: '/dashboard' },
-  { caminho: '/login', publica: true, titulo: 'Entrar', renderizar: renderizarLogin },
+  {
+    caminho: '/login',
+    publica: true,
+    redirecionarSeAutenticado: true,
+    titulo: 'Entrar',
+    renderizar: renderizarLogin
+  },
   { caminho: '/dashboard', titulo: 'Dashboard', renderizar: renderizarDashboard },
   {
     caminho: '/agricultores',
@@ -61,14 +71,25 @@ const ROTAS = [
   }
 ];
 
-function sair() {
+/**
+ * Encerra a sessão local e leva o usuário ao login. Usada tanto pela saída
+ * voluntária quanto pela sessão expirada durante o uso.
+ *
+ * @param {string|null} [aviso] mensagem exibida na tela de login
+ */
+function encerrarSessao(aviso = null) {
   logout();
+  if (aviso) registrarAviso(aviso);
   if (shell) shell.sairDaTela();
-  navegar('/login', { substituir: true });
+  if (caminhoAtual() !== '/login') {
+    navegar('/login', { substituir: true });
+  }
 }
 
+const sair = () => encerrarSessao();
+
 function shellAtual() {
-  if (!shell) shell = criarAppShell({ aoSair: sair });
+  if (!shell) shell = criarAppShell({ aoSair: sair, aoAlterarSenha: abrirTrocaDeSenha });
   return shell;
 }
 
@@ -87,18 +108,15 @@ async function renderizar(rota, contexto) {
     substituirConteudo(raiz, atual.elemento);
   }
 
-  atual.definirUsuario(getCurrentUser());
+  atual.definirUsuario(contexto.usuario);
   atual.definirAtivo(contexto.caminho);
   atual.definirConteudo(rota.renderizar(contexto));
 }
 
-definirHandlerSessaoExpirada(() => {
-  logout();
-  registrarAviso('Sua sessão expirou. Entre novamente.');
-  if (shell) shell.sairDaTela();
-  if (caminhoAtual() !== '/login') {
-    navegar('/login', { substituir: true });
-  }
+definirHandlerSessaoExpirada(() => encerrarSessao(MENSAGENS.sessaoExpirada));
+
+definirHandlerAcessoNegado(() => {
+  mostrarToast('Você não tem permissão para acessar esta página.', { tipo: 'erro' });
 });
 
 definirRotas(ROTAS);

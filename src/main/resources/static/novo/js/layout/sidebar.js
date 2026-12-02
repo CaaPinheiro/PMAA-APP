@@ -1,6 +1,8 @@
 import { el } from '../shared/utils/dom.js';
 import { urlPara } from '../core/router.js';
 import { APP_BASE } from '../core/config.js';
+import { getCurrentUser } from '../core/auth.js';
+import { hasRole } from '../core/permissions.js';
 import { icone } from './icons.js';
 import { criarMenuUsuario } from './user-menu.js';
 
@@ -38,6 +40,17 @@ const NAVEGACAO_CADASTRO = [
   { rotulo: 'Beneficiários', caminho: '/beneficiarios', icone: 'beneficiarios' }
 ];
 
+/**
+ * Itens com `papeis` só são exibidos para quem possui um dos perfis.
+ * A ausência de `papeis` significa "qualquer usuário autenticado".
+ *
+ * @param {{ papeis?: string[] }} item
+ * @param {{ papel?: string } | null} usuario
+ */
+function permitidoParaSessao(item, usuario) {
+  return !item.papeis || hasRole(usuario, item.papeis);
+}
+
 function criarLink(item, classeExtra) {
   const link = el(
     'a',
@@ -57,9 +70,10 @@ function criarLink(item, classeExtra) {
 }
 
 /**
- * @param {{ aoSair: () => void, aoAlternarRecolhimento: () => void }} acoes
+ * @param {{ aoSair: () => void, aoAlterarSenha: () => void,
+ *           aoAlternarRecolhimento: () => void }} acoes
  */
-export function criarSidebar({ aoSair, aoAlternarRecolhimento }) {
+export function criarSidebar({ aoSair, aoAlterarSenha, aoAlternarRecolhimento }) {
   const linksAtivos = [];
   const expansaveis = [];
   const expandidos = new Set();
@@ -68,7 +82,10 @@ export function criarSidebar({ aoSair, aoAlternarRecolhimento }) {
   const nav = el('nav', { class: 'sidebar__nav', 'aria-label': 'Navegação principal' });
   const listaPrincipal = el('ul', { class: 'sidebar__list' });
 
-  NAVEGACAO_PRINCIPAL.forEach((item) => {
+  const usuarioSessao = getCurrentUser();
+  const permitido = (item) => permitidoParaSessao(item, usuarioSessao);
+
+  NAVEGACAO_PRINCIPAL.filter(permitido).forEach((item) => {
     if (!item.filhos) {
       const link = criarLink(item);
       linksAtivos.push({ caminho: item.caminho, elemento: link });
@@ -81,7 +98,7 @@ export function criarSidebar({ aoSair, aoAlternarRecolhimento }) {
     const submenu = el(
       'ul',
       { class: 'sidebar__submenu', id: submenuId, hidden: true },
-      item.filhos.map((filho) => {
+      item.filhos.filter(permitido).map((filho) => {
         const linkFilho = criarLink(filho, 'sidebar__item--submenu');
         linksAtivos.push({ caminho: filho.caminho, elemento: linkFilho });
         return el('li', {}, linkFilho);
@@ -140,7 +157,7 @@ export function criarSidebar({ aoSair, aoAlternarRecolhimento }) {
   const tituloCadastroId = 'sidebar-grupo-cadastro';
   const listaCadastro = el('ul', { class: 'sidebar__list' });
 
-  NAVEGACAO_CADASTRO.forEach((item) => {
+  NAVEGACAO_CADASTRO.filter(permitido).forEach((item) => {
     const link = criarLink(item);
     linksAtivos.push({ caminho: item.caminho, elemento: link });
     listaCadastro.appendChild(el('li', {}, link));
@@ -179,7 +196,7 @@ export function criarSidebar({ aoSair, aoAlternarRecolhimento }) {
     ]
   );
 
-  const menuUsuario = criarMenuUsuario({ aoSair });
+  const menuUsuario = criarMenuUsuario({ aoSair, aoAlterarSenha });
 
   const elemento = el('aside', { class: 'sidebar' }, [
     el('div', { class: 'sidebar__top' }, [marca, botaoRecolher]),
