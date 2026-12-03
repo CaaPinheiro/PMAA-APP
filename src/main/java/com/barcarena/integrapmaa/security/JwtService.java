@@ -35,20 +35,24 @@ public class JwtService {
                 .compact();
     }
 
-    public String extrairLogin(String token) {
-        return claims(token).getSubject();
-    }
+    /** Dados confiaveis extraidos de um token com assinatura e validade conferidas. */
+    public record TokenPayload(String login, String papel, Long id) {}
 
-    public String extrairPapel(String token) {
-        return claims(token).get("papel", String.class);
-    }
-
-    public boolean valido(String token) {
+    /**
+     * Valida assinatura e expiracao e devolve os claims usados na autenticacao
+     * em uma unica leitura. Retorna {@code null} para token ausente, malformado,
+     * com assinatura invalida ou expirado.
+     */
+    public TokenPayload validar(String token) {
         try {
-            claims(token);
-            return true;
+            Claims claims = claims(token);
+            Object id = claims.get("id");
+            return new TokenPayload(
+                    claims.getSubject(),
+                    claims.get("papel", String.class),
+                    id instanceof Number numero ? numero.longValue() : null);
         } catch (JwtException | IllegalArgumentException e) {
-            return false;
+            return null;
         }
     }
 

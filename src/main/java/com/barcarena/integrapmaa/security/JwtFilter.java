@@ -29,11 +29,11 @@ public class JwtFilter extends OncePerRequestFilter {
 
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.substring(7);
-            if (jwtService.valido(token)) {
-                String login = jwtService.extrairLogin(token);
-                String papel = jwtService.extrairPapel(token);
+            JwtService.TokenPayload payload = jwtService.validar(token);
+            if (payload != null && payload.login() != null && payload.papel() != null) {
                 var auth = new UsernamePasswordAuthenticationToken(
-                        login, null, List.of(new SimpleGrantedAuthority("ROLE_" + papel)));
+                        payload.login(), null,
+                        List.of(new SimpleGrantedAuthority("ROLE_" + payload.papel())));
                 SecurityContextHolder.getContext().setAuthentication(auth);
             }
         }

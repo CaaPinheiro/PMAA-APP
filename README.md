@@ -140,6 +140,7 @@ integra-pmaa/
 | Método | Endpoint | Acesso |
 |---|---|---|
 | POST | `/api/auth/login` | Público |
+| GET | `/api/auth/me` | Autenticado |
 | POST | `/api/auth/trocar-senha` | Autenticado |
 | GET POST PUT DELETE | `/api/agricultores` | Autenticado |
 | GET POST PUT DELETE | `/api/produtos` | Autenticado |

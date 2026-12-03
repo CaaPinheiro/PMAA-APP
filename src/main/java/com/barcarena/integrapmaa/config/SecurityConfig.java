@@ -1,6 +1,7 @@
 package com.barcarena.integrapmaa.config;
 
 import com.barcarena.integrapmaa.security.JwtFilter;
+import com.barcarena.integrapmaa.security.RestSecurityErrorHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,6 +20,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     private final JwtFilter jwtFilter;
+    private final RestSecurityErrorHandler securityErrorHandler;
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -48,6 +50,12 @@ public class SecurityConfig {
                 .requestMatchers("/api/pagamentos/**").hasRole("ADMINISTRADOR")
                 .anyRequest().authenticated()
             )
+            // Sem esta configuracao o Spring usa Http403ForbiddenEntryPoint e
+            // requisicoes sem autenticacao recebem 403. Aqui a distincao fica
+            // explicita: falha de autenticacao -> 401, falta de permissao -> 403.
+            .exceptionHandling(e -> e
+                .authenticationEntryPoint(securityErrorHandler)
+                .accessDeniedHandler(securityErrorHandler))
             .headers(h -> h.frameOptions(f -> f.sameOrigin()))
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
 
