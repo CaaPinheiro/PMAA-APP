@@ -45,6 +45,9 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/login").permitAll()
                 // O console do H2 NAO e liberado: ele da acesso total ao banco
                 // (CPFs, hashes de senha, pagamentos) sem pedir login do sistema.
+                // Selecao minima de funcionarios para formularios (ex.: "Recebido por").
+                // Precisa vir antes da regra administrativa abaixo para nao ser barrada.
+                .requestMatchers("/api/funcionarios/opcoes").authenticated()
                 // RF07 - operacoes administrativas restritas
                 .requestMatchers("/api/funcionarios/**").hasRole("ADMINISTRADOR")
                 .requestMatchers("/api/pagamentos/**").hasRole("ADMINISTRADOR")

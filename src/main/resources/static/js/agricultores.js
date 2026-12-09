@@ -21,7 +21,7 @@ registrarPagina('agricultores', async function () {
 });
 
 async function carregarAgricultores() {
-    AGRICULTORES = await apiGet('/api/agricultores');
+    AGRICULTORES = await apiGetTodasPaginas('/api/agricultores', { size: 100 });
     const tb = document.getElementById('tb-agricultores');
     if (!tb) return;
 

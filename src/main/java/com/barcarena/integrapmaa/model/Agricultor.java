@@ -1,12 +1,18 @@
 package com.barcarena.integrapmaa.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
@@ -35,16 +41,21 @@ public class Agricultor {
     private String nome;
 
     @NotBlank(message = "CPF e obrigatorio")
-    @Column(nullable = false, unique = true, length = 14)
+    @Column(nullable = false, unique = true, length = 11)
     private String cpf;
 
+    @Email(message = "E-mail invalido")
+    @Size(max = 120, message = "E-mail deve ter no maximo 120 caracteres")
     private String email;
+
+    @Size(max = 11, message = "Telefone deve ter no maximo 11 caracteres")
     private String telefone;
 
     @NotBlank(message = "Numero da DAP e obrigatorio")
     @Column(nullable = false, unique = true)
     private String numeroDap;
 
+    @NotNull(message = "Validade da DAP e obrigatoria")
     @Column(nullable = false)
     private LocalDate validadeDap;
 
@@ -61,6 +72,12 @@ public class Agricultor {
 
     @Column(columnDefinition = "TEXT")
     private String observacoes;
+
+    @Transient
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @EqualsAndHashCode.Exclude
+    @ToString.Exclude
+    private Set<Long> produtosRemovidos;
 
     @Column(nullable = false)
     @Builder.Default

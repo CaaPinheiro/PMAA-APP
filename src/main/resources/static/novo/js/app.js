@@ -16,6 +16,8 @@ import { renderizarLogin } from './features/auth/login.page.js';
 import { renderizarDashboard } from './features/dashboard/dashboard.page.js';
 import { renderizarNaoEncontrada } from './features/not-found/not-found.page.js';
 import { renderizarEmConstrucao } from './features/em-construcao.page.js';
+import { renderizarAgricultores } from './features/agricultores/agricultores.page.js';
+import { renderizarRecebimentos } from './features/recebimentos/notas-diarias/recebimentos.page.js';
 import { abrirTrocaDeSenha } from './features/auth/change-password.modal.js';
 import { mostrarToast } from './shared/components/toast.js';
 
@@ -37,7 +39,7 @@ const ROTAS = [
   {
     caminho: '/agricultores',
     titulo: 'Agricultores',
-    renderizar: () => renderizarEmConstrucao('Agricultores', 'Cadastro de agricultores fornecedores.')
+    renderizar: renderizarAgricultores
   },
   {
     caminho: '/produtos',
@@ -52,7 +54,7 @@ const ROTAS = [
   {
     caminho: '/recebimentos/notas-diarias',
     titulo: 'Recebimentos',
-    renderizar: () => renderizarEmConstrucao('Recebimentos', 'Notas diárias de recebimento de produtos.')
+    renderizar: renderizarRecebimentos
   },
   {
     caminho: '/recebimentos/notas-mensais',
