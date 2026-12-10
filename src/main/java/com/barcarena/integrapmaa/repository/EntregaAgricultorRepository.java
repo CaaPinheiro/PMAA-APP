@@ -1,11 +1,15 @@
 package com.barcarena.integrapmaa.repository;
 
 import com.barcarena.integrapmaa.model.EntregaAgricultor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 
 @Repository
@@ -27,4 +31,59 @@ public interface EntregaAgricultorRepository extends JpaRepository<EntregaAgricu
            "WHERE MONTH(e.dataEntrega) = :mes AND YEAR(e.dataEntrega) = :ano " +
            "ORDER BY e.agricultor.nome, e.dataEntrega")
     List<EntregaAgricultor> buscarPorPeriodo(@Param("mes") int mes, @Param("ano") int ano);
+
+    /** Indica se ha recebimento no periodo, usado para o periodo inicial do Dashboard. */
+    @Query("SELECT CASE WHEN COUNT(e) > 0 THEN true ELSE false END FROM EntregaAgricultor e " +
+           "WHERE MONTH(e.dataEntrega) = :mes AND YEAR(e.dataEntrega) = :ano")
+    boolean existeMovimentacaoNoPeriodo(@Param("mes") int mes, @Param("ano") int ano);
+
+    /** Data do recebimento mais recente, usada para o periodo inicial do Dashboard. */
+    @Query("SELECT MAX(e.dataEntrega) FROM EntregaAgricultor e")
+    LocalDate buscarDataMaisRecente();
+
+    @Query("SELECT e FROM EntregaAgricultor e " +
+           "WHERE MONTH(e.dataEntrega) = :mes AND YEAR(e.dataEntrega) = :ano " +
+           "ORDER BY e.dataEntrega DESC, e.id DESC")
+    List<EntregaAgricultor> buscarRecentesNoPeriodo(@Param("mes") int mes,
+                                                    @Param("ano") int ano,
+                                                    Pageable limite);
+
+    /**
+     * Consulta paginada com filtros opcionais aplicados no banco.
+     */
+    @Query(value = """
+            select e.id from EntregaAgricultor e
+            left join e.registradoPor r
+            where (:agricultorId is null or e.agricultor.id = :agricultorId)
+              and (:dataInicial is null or e.dataEntrega >= :dataInicial)
+              and (:dataFinal is null or e.dataEntrega <= :dataFinal)
+              and (:q is null or (
+                    lower(e.agricultor.nome) like lower(concat('%', :q, '%'))
+                 or lower(e.agricultor.cpf) like lower(concat('%', :q, '%'))
+                 or lower(e.agricultor.numeroDap) like lower(concat('%', :q, '%'))
+                 or lower(coalesce(r.nome, '')) like lower(concat('%', :q, '%'))
+              ))
+            """,
+            countQuery = """
+            select count(e.id) from EntregaAgricultor e
+            left join e.registradoPor r
+            where (:agricultorId is null or e.agricultor.id = :agricultorId)
+              and (:dataInicial is null or e.dataEntrega >= :dataInicial)
+              and (:dataFinal is null or e.dataEntrega <= :dataFinal)
+              and (:q is null or (
+                    lower(e.agricultor.nome) like lower(concat('%', :q, '%'))
+                 or lower(e.agricultor.cpf) like lower(concat('%', :q, '%'))
+                 or lower(e.agricultor.numeroDap) like lower(concat('%', :q, '%'))
+                 or lower(coalesce(r.nome, '')) like lower(concat('%', :q, '%'))
+              ))
+            """)
+    Page<Long> buscarIdsPaginado(@Param("agricultorId") Long agricultorId,
+                                 @Param("dataInicial") LocalDate dataInicial,
+                                 @Param("dataFinal") LocalDate dataFinal,
+                                 @Param("q") String q,
+                                 Pageable pageable);
+
+    /** Carrega os recebimentos da pagina com os itens em uma unica consulta. */
+    @Query("select distinct e from EntregaAgricultor e left join fetch e.itens where e.id in :ids")
+    List<EntregaAgricultor> buscarComItensPorIds(@Param("ids") Collection<Long> ids);
 }

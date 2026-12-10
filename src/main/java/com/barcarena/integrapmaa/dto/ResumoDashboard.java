@@ -1,16 +1,22 @@
 package com.barcarena.integrapmaa.dto;
 
-/** Indicadores exibidos na tela inicial. */
+import java.util.List;
+
 public record ResumoDashboard(
         int mes,
         int ano,
-        long agricultoresAtivos,
-        long beneficiariosAtivos,
-        long produtosAtivos,
-        long dapsVencidas,
-        int entregasAgricultorMes,
-        int entregasCestaMes,
-        double quantidadeRecebidaKgMes,
-        double valorRecebidoMes,
-        double quantidadeDistribuidaKgMes
+        Long agricultoresAtivos,
+        Long beneficiariosAtivos,
+        Long produtosAtivos,
+        Long dapsVencidas,
+        Integer entregasAgricultorMes,
+        Integer entregasCestaMes,
+        Double quantidadeRecebidaKgMes,
+        Double valorRecebidoMes,
+        Double quantidadeDistribuidaKgMes,
+        Long agricultoresParticipantes,
+        Long beneficiariosAtendidos,
+        List<UltimoLancamento> ultimosRecebidos,
+        List<UltimoLancamento> ultimosEntregues,
+        List<String> informacoesIndisponiveis
 ) {}

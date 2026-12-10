@@ -7,13 +7,11 @@ export const TAMANHO_PAGINA = 10;
 const TAMANHO_AGREGACAO = 100;
 
 /**
- * Consulta paginada de agricultores ativos. O backend aplica pesquisa,
- * ordenação e paginação; este serviço apenas monta a query e delega ao
- * `api-client` (autenticação e tratamento de sessão centralizados).
+ * Consulta paginada de agricultores ativos.
  *
  * @param {{
  *   q?: string,
- *   page?: number, size?: number, sort?: string, direction?: 'asc'|'desc',
+ *   page?: number, size?: number, sort?: 'nome', direction?: 'asc'|'desc',
  *   signal?: AbortSignal
  * }} [opcoes]
  * @returns {Promise<{ content: object[], page: number, size: number,

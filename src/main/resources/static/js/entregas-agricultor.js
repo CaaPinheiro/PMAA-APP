@@ -26,7 +26,7 @@ registrarPagina('entregas-agricultor', async function () {
         </div></div>`);
 
     const [agricultores, produtos] = await Promise.all([
-        apiGet('/api/agricultores'), apiGet('/api/produtos')
+        apiGetTodasPaginas('/api/agricultores', { size: 100 }), apiGet('/api/produtos')
     ]);
     AGRICULTORES = agricultores;
     PRODUTOS = produtos;

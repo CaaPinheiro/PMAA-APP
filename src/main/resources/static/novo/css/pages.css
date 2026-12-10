@@ -1,0 +1,340 @@
+/*
+ * Apenas composições de layout que não pertencem ao Design System.
+ * Cores, tipografia, espaçamentos, bordas e sombras usam exclusivamente os
+ * tokens definidos em tokens.css.
+ */
+
+/* ---------- Dashboard ---------- */
+.dashboard-filtro {
+  margin-block-end: var(--spacing-5);
+}
+
+.dashboard-periodo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--spacing-3);
+}
+
+.dashboard-periodo__campo {
+  flex: 0 1 160px;
+}
+
+.dashboard-periodo__erro {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--color-error);
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.dashboard-status {
+  margin-block-end: var(--spacing-3);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.dashboard-aviso {
+  margin-block-end: var(--spacing-4);
+  padding: var(--spacing-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--border-radius);
+  background-color: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.dashboard-erro {
+  margin-block-end: var(--spacing-6);
+}
+
+.dashboard-indicadores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-4);
+  margin-block-end: var(--spacing-6);
+}
+
+.dashboard-tabelas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-6);
+}
+
+.dashboard-tabela {
+  min-inline-size: 0;
+}
+
+.dashboard-tabela .table {
+  min-inline-size: 0;
+}
+
+.dashboard-tabela .table td {
+  white-space: normal;
+}
+
+@media (min-width: 1280px) {
+  .dashboard-indicadores {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--spacing-6);
+  }
+
+  .dashboard-tabelas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .dashboard-periodo {
+    inline-size: 100%;
+  }
+
+  .dashboard-periodo__campo {
+    flex: 1 1 120px;
+  }
+
+  .dashboard-indicadores {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-tabela .table th,
+  .dashboard-tabela .table td {
+    padding: var(--spacing-2);
+  }
+}
+
+@media print {
+  .dashboard-periodo,
+  .dashboard-status {
+    display: none !important;
+  }
+
+  .dashboard-indicadores {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--spacing-3);
+    margin-block-end: var(--spacing-4);
+  }
+
+  .dashboard-tabelas {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-4);
+  }
+
+  .dashboard-tabela__acao {
+    display: none !important;
+  }
+
+  .indicator-card--destaque {
+    border-color: var(--color-border);
+    background-color: var(--color-surface);
+    color: var(--color-text-primary);
+  }
+
+  .indicator-card--destaque .indicator-card__rotulo,
+  .indicator-card--destaque .indicator-card__descricao,
+  .indicator-card--destaque .indicator-card__valor--vazio {
+    color: var(--color-text-secondary);
+  }
+}
+
+/* ---------- Agricultores ---------- */
+.agricultores {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-5);
+}
+
+.agricultores__controles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.agricultores__busca {
+  max-inline-size: 480px;
+}
+
+.agricultores__lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.agricultores__paginacao {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.agricultores-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.agricultores-form__inativos,
+.agricultores-form__removidos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.agricultores-form__removidos {
+  margin-block-start: var(--spacing-3);
+}
+
+.agricultores-form__removidos[hidden] {
+  display: none;
+}
+
+.agricultores-form__grupo-titulo {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.agricultores-form__produto-inativo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  padding: var(--spacing-2) var(--spacing-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--border-radius);
+  background-color: var(--color-background);
+}
+
+.agricultores-form__produto-removido {
+  opacity: 0.75;
+}
+
+.agricultores-form__produto-nome {
+  font-weight: var(--font-weight-semibold);
+}
+
+/* ---------- Recebimentos: Notas diárias ---------- */
+.recebimentos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-5);
+}
+
+.recebimentos__controles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.recebimentos__busca {
+  max-inline-size: 480px;
+}
+
+.recebimentos__filtros {
+  min-block-size: 44px;
+}
+
+.recebimentos__lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.recebimentos__paginacao {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.recebimentos__agricultor-nome {
+  display: inline-block;
+  max-inline-size: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+.recebimentos-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.recebimentos-form__grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-4);
+}
+
+.recebimentos-form__grade--tres {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.recebimentos-itens {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.recebimentos-itens__tabela .field__control {
+  inline-size: 100%;
+}
+
+.recebimentos-itens__produto {
+  min-inline-size: 200px;
+}
+
+.recebimentos-itens__quantidade {
+  text-align: end;
+}
+
+.recebimentos-itens__aviso {
+  margin: 0;
+  color: var(--color-error);
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.recebimentos-itens__acoes {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.recebimentos-detalhe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-5);
+}
+
+.recebimentos-detalhe__grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-4) var(--spacing-5);
+  margin: 0;
+}
+
+.recebimentos-detalhe__item {
+  min-inline-size: 0;
+}
+
+.recebimentos-detalhe__rotulo {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+}
+
+.recebimentos-detalhe__valor {
+  margin: var(--spacing-1) 0 0;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-content);
+}
+
+@media (max-width: 767px) {
+  .recebimentos-form__grade,
+  .recebimentos-form__grade--tres,
+  .recebimentos-detalhe__grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

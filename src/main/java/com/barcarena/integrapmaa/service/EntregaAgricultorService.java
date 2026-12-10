@@ -5,15 +5,33 @@ import com.barcarena.integrapmaa.exception.RegraNegocioException;
 import com.barcarena.integrapmaa.model.*;
 import com.barcarena.integrapmaa.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /** RF06 - Registro do recebimento de produtos dos agricultores. */
 @Service
 @RequiredArgsConstructor
 public class EntregaAgricultorService {
+
+    private static final int TAMANHO_PADRAO = 10;
+    private static final int TAMANHO_MAXIMO = 100;
+    private static final Map<String, String> CAMPOS_ORDENACAO = Map.of(
+            "dataEntrega", "dataEntrega",
+            "id", "id",
+            "agricultorNome", "agricultor.nome",
+            "registradoPorNome", "registradoPor.nome");
 
     private final EntregaAgricultorRepository entregaRepository;
     private final AgricultorRepository agricultorRepository;
@@ -27,6 +45,69 @@ public class EntregaAgricultorService {
 
     public List<EntregaAgricultor> listarPorAgricultor(Long agricultorId) {
         return entregaRepository.findByAgricultorIdOrderByDataEntregaDescIdDesc(agricultorId);
+    }
+
+    /**
+     * Consulta paginada com filtros opcionais.
+     */
+    @Transactional(readOnly = true)
+    public Page<EntregaAgricultor> buscarPaginado(Long agricultorId,
+                                                  LocalDate dataInicial,
+                                                  LocalDate dataFinal,
+                                                  String q,
+                                                  Integer page,
+                                                  Integer size,
+                                                  String sort,
+                                                  String direction) {
+        int pagina = page == null ? 0 : page;
+        int tamanho = size == null ? TAMANHO_PADRAO : size;
+        if (pagina < 0) {
+            throw new RegraNegocioException("Parametro page nao pode ser negativo");
+        }
+        if (tamanho <= 0) {
+            throw new RegraNegocioException("Parametro size deve ser maior que zero");
+        }
+        if (tamanho > TAMANHO_MAXIMO) {
+            throw new RegraNegocioException("Parametro size nao pode ultrapassar " + TAMANHO_MAXIMO);
+        }
+        if (dataInicial != null && dataFinal != null && dataInicial.isAfter(dataFinal)) {
+            throw new RegraNegocioException("Data inicial nao pode ser posterior a data final");
+        }
+
+        String campo = sort == null ? "dataEntrega" : sort.trim();
+        if (!CAMPOS_ORDENACAO.containsKey(campo)) {
+            throw new RegraNegocioException("Campo de ordenacao invalido: " + campo);
+        }
+        Sort.Direction direcao = Sort.Direction.fromOptionalString(direction)
+                .orElseThrow(() -> new RegraNegocioException("Parametro direction invalido: use ASC ou DESC"));
+
+        Sort ordenacao = "id".equals(campo)
+                ? Sort.by(direcao, "id")
+                : Sort.by(direcao, CAMPOS_ORDENACAO.get(campo)).and(Sort.by(direcao, "id"));
+        Pageable pageable = PageRequest.of(pagina, tamanho, ordenacao);
+
+        Page<Long> idsPage = entregaRepository.buscarIdsPaginado(
+                agricultorId, dataInicial, dataFinal, textoOuNulo(q), pageable);
+        List<Long> ids = idsPage.getContent();
+        if (ids.isEmpty()) {
+            return new PageImpl<>(List.of(), pageable, idsPage.getTotalElements());
+        }
+
+        Map<Long, EntregaAgricultor> porId = entregaRepository.buscarComItensPorIds(ids).stream()
+                .collect(Collectors.toMap(EntregaAgricultor::getId, Function.identity()));
+        List<EntregaAgricultor> conteudo = ids.stream()
+                .map(porId::get)
+                .filter(Objects::nonNull)
+                .toList();
+        return new PageImpl<>(conteudo, pageable, idsPage.getTotalElements());
+    }
+
+    private String textoOuNulo(String valor) {
+        if (valor == null) {
+            return null;
+        }
+        String texto = valor.trim();
+        return texto.isEmpty() ? null : texto;
     }
 
     public EntregaAgricultor buscarPorId(Long id) {

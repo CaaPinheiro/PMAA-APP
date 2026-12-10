@@ -35,9 +35,7 @@ public class AgricultorService {
     private static final int TAMANHO_PADRAO = 10;
     private static final int TAMANHO_MAXIMO = 100;
     private static final Map<String, String> CAMPOS_ORDENACAO = Map.of(
-            "nome", "nome",
-            "numeroDap", "numeroDap",
-            "validadeDap", "validadeDap");
+            "nome", "nome");
 
     public Agricultor buscarPorId(Long id) {
         return repository.findById(id)
