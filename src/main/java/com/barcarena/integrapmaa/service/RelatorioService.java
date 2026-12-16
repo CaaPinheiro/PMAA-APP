@@ -1,10 +1,13 @@
 package com.barcarena.integrapmaa.service;
 
 import com.barcarena.integrapmaa.dto.*;
+import com.barcarena.integrapmaa.exception.RegraNegocioException;
 import com.barcarena.integrapmaa.model.EntregaCesta;
 import com.barcarena.integrapmaa.model.ItemEntregaCesta;
 import com.barcarena.integrapmaa.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -18,6 +21,8 @@ import java.util.*;
 @Service
 @RequiredArgsConstructor
 public class RelatorioService {
+
+    private static final int LIMITE_ULTIMOS_LANCAMENTOS = 5;
 
     private final SaldoService saldoService;
     private final EntregaCestaRepository entregaCestaRepository;
@@ -131,21 +136,22 @@ public class RelatorioService {
                 SaldoService.arredondar(quantidadeTotal));
     }
 
-    /** Indicadores da tela inicial. */
-    public ResumoDashboard resumo() {
-        LocalDate hoje = LocalDate.now();
-        int mes = hoje.getMonthValue();
-        int ano = hoje.getYear();
+    /**
+     * Indicadores da tela inicial.
+     */
+    public ResumoDashboard resumo(Integer mesParam, Integer anoParam) {
+        Periodo periodo = resolverPeriodo(mesParam, anoParam);
+        int mes = periodo.mes();
+        int ano = periodo.ano();
 
-        var entregasAgr = entregaAgricultorRepository.buscarPorPeriodo(mes, ano);
-        var entregasCesta = entregaCestaRepository.buscarPorPeriodo(mes, ano);
+        List<SaldoMensal> saldos = saldoService.calcularTodos(mes, ano);
+        RelatorioDistribuicaoCestas distribuicao = distribuicaoCestas(mes, ano);
 
-        double kgRecebido = entregasAgr.stream()
-                .mapToDouble(e -> e.calcularTotalKg()).sum();
-        double valorRecebido = entregasAgr.stream()
-                .mapToDouble(e -> e.calcularValorTotal()).sum();
-        double kgDistribuido = entregasCesta.stream()
-                .mapToDouble(EntregaCesta::calcularTotalKg).sum();
+        double kgRecebido = SaldoService.arredondar(
+                saldos.stream().mapToDouble(SaldoMensal::quantidadeTotalKg).sum());
+        double valorRecebido = SaldoService.arredondar(
+                saldos.stream().mapToDouble(SaldoMensal::valorTotal).sum());
+        int totalRecebimentos = saldos.stream().mapToInt(SaldoMensal::totalEntregas).sum();
 
         long dapsVencidas = agricultorRepository.findByAtivoTrueOrderByNome().stream()
                 .filter(a -> a.isDapVencida()).count();
@@ -156,10 +162,87 @@ public class RelatorioService {
                 beneficiarioRepository.countByAtivoTrue(),
                 produtoRepository.countByAtivoTrue(),
                 dapsVencidas,
-                entregasAgr.size(),
-                entregasCesta.size(),
-                SaldoService.arredondar(kgRecebido),
-                SaldoService.arredondar(valorRecebido),
-                SaldoService.arredondar(kgDistribuido));
+                totalRecebimentos,
+                distribuicao.totalEntregas(),
+                kgRecebido,
+                valorRecebido,
+                distribuicao.quantidadeTotalKg(),
+                (long) saldos.size(),
+                (long) distribuicao.totalBeneficiarios(),
+                buscarUltimosRecebidos(mes, ano),
+                buscarUltimosEntregues(mes, ano),
+                List.of());
     }
+
+    /**
+     * Periodo efetivo do Dashboard. Sem parametros, prioriza o mes corrente
+     * quando ha movimentacao; caso contrario usa o mes da movimentacao mais
+     * recente entre recebimentos e entregas. Sem historico, usa o mes corrente.
+     */
+    private Periodo resolverPeriodo(Integer mesParam, Integer anoParam) {
+        if ((mesParam == null) != (anoParam == null)) {
+            throw new RegraNegocioException("Informe mes e ano juntos, ou nenhum dos dois");
+        }
+        if (mesParam != null) {
+            validarPeriodo(mesParam, anoParam);
+            return new Periodo(mesParam, anoParam);
+        }
+
+        LocalDate hoje = LocalDate.now();
+        if (possuiMovimentacao(hoje.getMonthValue(), hoje.getYear())) {
+            return new Periodo(hoje.getMonthValue(), hoje.getYear());
+        }
+
+        LocalDate ultimaMovimentacao = dataMaisRecenteComMovimentacao();
+        if (ultimaMovimentacao == null) {
+            return new Periodo(hoje.getMonthValue(), hoje.getYear());
+        }
+        return new Periodo(ultimaMovimentacao.getMonthValue(), ultimaMovimentacao.getYear());
+    }
+
+    private boolean possuiMovimentacao(int mes, int ano) {
+        return entregaAgricultorRepository.existeMovimentacaoNoPeriodo(mes, ano)
+                || entregaCestaRepository.existeMovimentacaoNoPeriodo(mes, ano);
+    }
+
+    private LocalDate dataMaisRecenteComMovimentacao() {
+        LocalDate ultimoRecebimento = entregaAgricultorRepository.buscarDataMaisRecente();
+        LocalDate ultimaEntrega = entregaCestaRepository.buscarDataMaisRecente();
+        if (ultimoRecebimento == null) return ultimaEntrega;
+        if (ultimaEntrega == null) return ultimoRecebimento;
+        return ultimoRecebimento.isAfter(ultimaEntrega) ? ultimoRecebimento : ultimaEntrega;
+    }
+
+    private void validarPeriodo(int mes, int ano) {
+        if (mes < 1 || mes > 12) {
+            throw new RegraNegocioException("Mes invalido: " + mes);
+        }
+        if (ano < 2000 || ano > 2100) {
+            throw new RegraNegocioException("Ano invalido: " + ano);
+        }
+    }
+
+    private List<UltimoLancamento> buscarUltimosRecebidos(int mes, int ano) {
+        Pageable limite = PageRequest.of(0, LIMITE_ULTIMOS_LANCAMENTOS);
+        return entregaAgricultorRepository.buscarRecentesNoPeriodo(mes, ano, limite).stream()
+                .map(entrega -> new UltimoLancamento(
+                        entrega.getId(),
+                        entrega.getAgricultor().getNome(),
+                        SaldoService.arredondar(entrega.calcularTotalKg()),
+                        entrega.getDataEntrega()))
+                .toList();
+    }
+
+    private List<UltimoLancamento> buscarUltimosEntregues(int mes, int ano) {
+        Pageable limite = PageRequest.of(0, LIMITE_ULTIMOS_LANCAMENTOS);
+        return entregaCestaRepository.buscarRecentesNoPeriodo(mes, ano, limite).stream()
+                .map(entrega -> new UltimoLancamento(
+                        entrega.getId(),
+                        entrega.getBeneficiario().getNome(),
+                        SaldoService.arredondar(entrega.calcularTotalKg()),
+                        entrega.getDataEntrega()))
+                .toList();
+    }
+
+    private record Periodo(int mes, int ano) {}
 }

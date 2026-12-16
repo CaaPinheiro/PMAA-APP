@@ -1,5 +1,6 @@
 package com.barcarena.integrapmaa.service;
 
+import com.barcarena.integrapmaa.dto.FuncionarioResumoDTO;
 import com.barcarena.integrapmaa.exception.RecursoNaoEncontradoException;
 import com.barcarena.integrapmaa.exception.RegraNegocioException;
 import com.barcarena.integrapmaa.model.Funcionario;
@@ -27,6 +28,16 @@ public class FuncionarioService {
 
     public List<Funcionario> listar() {
         return repository.findAllByOrderByNome();
+    }
+
+    /**
+     * Opcoes minimas para selecao em formularios. Disponivel a qualquer usuario
+     * autenticado, diferente do restante do modulo administrativo.
+     */
+    public List<FuncionarioResumoDTO> listarOpcoes() {
+        return repository.findByAtivoTrueOrderByNome().stream()
+                .map(f -> new FuncionarioResumoDTO(f.getId(), f.getNome(), f.getCargo()))
+                .toList();
     }
 
     public Funcionario buscarPorId(Long id) {

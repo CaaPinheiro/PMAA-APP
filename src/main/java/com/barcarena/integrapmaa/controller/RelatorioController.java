@@ -28,7 +28,8 @@ public class RelatorioController {
     }
 
     @GetMapping("/resumo")
-    public ResumoDashboard resumo() {
-        return service.resumo();
+    public ResumoDashboard resumo(@RequestParam(required = false) Integer mes,
+                                  @RequestParam(required = false) Integer ano) {
+        return service.resumo(mes, ano);
     }
 }

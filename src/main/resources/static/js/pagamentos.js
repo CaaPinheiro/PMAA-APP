@@ -30,7 +30,7 @@ registrarPagina('pagamentos', async function () {
             </table></div>
         </div>`);
 
-    AGRICULTORES = await apiGet('/api/agricultores');
+    AGRICULTORES = await apiGetTodasPaginas('/api/agricultores', { size: 100 });
     document.getElementById('pg-agricultor').innerHTML =
         '<option value="">Selecione...</option>' +
         AGRICULTORES.map(a => `<option value="${a.id}">${escapar(a.nome)}</option>`).join('');

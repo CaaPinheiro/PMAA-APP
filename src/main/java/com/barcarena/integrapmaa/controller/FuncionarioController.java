@@ -1,5 +1,6 @@
 package com.barcarena.integrapmaa.controller;
 
+import com.barcarena.integrapmaa.dto.FuncionarioResumoDTO;
 import com.barcarena.integrapmaa.model.Funcionario;
 import com.barcarena.integrapmaa.model.enums.Papel;
 import com.barcarena.integrapmaa.repository.FuncionarioRepository;
@@ -13,7 +14,7 @@ import java.security.Principal;
 import java.util.List;
 import java.util.Map;
 
-/** RF07 - Controle administrativo. Restrito a administradores. */
+/** RF07 - Controle administrativo. */
 @RestController
 @RequestMapping("/api/funcionarios")
 @RequiredArgsConstructor
@@ -29,6 +30,12 @@ public class FuncionarioController {
     @GetMapping
     public List<Funcionario> listar() {
         return service.listar();
+    }
+
+    /** Lista minima para selecao (ex.: "Recebido por"); somente funcionarios ativos. */
+    @GetMapping("/opcoes")
+    public List<FuncionarioResumoDTO> opcoes() {
+        return service.listarOpcoes();
     }
 
     @PostMapping

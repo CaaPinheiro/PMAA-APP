@@ -13,5 +13,6 @@ public interface FuncionarioRepository extends JpaRepository<Funcionario, Long> 
     Optional<Funcionario> findByLogin(String login);
     boolean existsByLogin(String login);
     List<Funcionario> findAllByOrderByNome();
+    List<Funcionario> findByAtivoTrueOrderByNome();
     long countByPapelAndAtivoTrue(Papel papel);
 }
