@@ -58,4 +58,8 @@ public interface AgricultorRepository extends JpaRepository<Agricultor, Long> {
     @EntityGraph(attributePaths = "produtosFornecidos")
     @Query("select distinct a from Agricultor a where a.id in :ids")
     List<Agricultor> buscarComProdutosPorIds(@Param("ids") Collection<Long> ids);
+
+    @EntityGraph(attributePaths = "produtosFornecidos")
+    @Query("select a from Agricultor a where a.id = :id")
+    Optional<Agricultor> buscarPorIdComProdutos(@Param("id") Long id);
 }

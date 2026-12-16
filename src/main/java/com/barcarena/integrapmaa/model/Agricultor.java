@@ -1,18 +1,12 @@
 package com.barcarena.integrapmaa.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
-import lombok.ToString;
+import lombok.*;
 
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
@@ -25,7 +19,8 @@ import java.util.Set;
  */
 @Entity
 @Table(name = "agricultores")
-@Data
+@Getter
+@Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -63,7 +58,7 @@ public class Agricultor {
     private Endereco endereco;
 
     /** Produtos que este agricultor fornece ao programa (RF01). */
-    @ManyToMany(fetch = FetchType.EAGER)
+    @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "agricultor_produtos",
             joinColumns = @JoinColumn(name = "agricultor_id"),
             inverseJoinColumns = @JoinColumn(name = "produto_id"))
@@ -72,12 +67,6 @@ public class Agricultor {
 
     @Column(columnDefinition = "TEXT")
     private String observacoes;
-
-    @Transient
-    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
-    @EqualsAndHashCode.Exclude
-    @ToString.Exclude
-    private Set<Long> produtosRemovidos;
 
     @Column(nullable = false)
     @Builder.Default

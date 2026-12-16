@@ -14,6 +14,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.LinkedHashSet;
+
 /** RF01 - Cadastro de agricultores. */
 @RestController
 @RequestMapping("/api/agricultores")
@@ -54,7 +56,11 @@ public class AgricultorController {
 
     @PutMapping("/{id}")
     public AgricultorConsultaDTO editar(@PathVariable Long id, @Valid @RequestBody AgricultorAtualizacaoDTO dto) {
-        return mapper.toAgricultorDTO(service.editar(id, mapper.toAgricultor(dto)));
+        var produtosRemovidos = dto.produtosRemovidos() == null
+                ? null
+                : new LinkedHashSet<>(dto.produtosRemovidos());
+        return mapper.toAgricultorDTO(
+                service.editar(id, mapper.toAgricultor(dto), produtosRemovidos));
     }
 
     @DeleteMapping("/{id}")

@@ -9,11 +9,6 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.util.Set;
 
-/**
- * Contrato de entrada para o cadastro de agricultor. Deliberadamente nao expoe
- * {@code id}, {@code ativo} nem propriedades internas da entidade: esses campos
- * sao controlados exclusivamente pelo backend.
- */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record AgricultorCriacaoDTO(
         @NotBlank(message = "Nome e obrigatorio")

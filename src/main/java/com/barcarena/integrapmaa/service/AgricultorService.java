@@ -34,12 +34,14 @@ public class AgricultorService {
 
     private static final int TAMANHO_PADRAO = 10;
     private static final int TAMANHO_MAXIMO = 100;
-    private static final Map<String, String> CAMPOS_ORDENACAO = Map.of(
-            "nome", "nome");
+    private static final Map<String, String> CAMPOS_ORDENACAO = Map.of("nome", "nome");
 
     public Agricultor buscarPorId(Long id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Agricultor nao encontrado: " + id));
+        return repository.buscarPorIdComProdutos(id)
+                .orElseThrow(() ->
+                        new RecursoNaoEncontradoException(
+                                "Agricultor nao encontrado: " + id
+                        ));
     }
 
     @Transactional
@@ -62,7 +64,7 @@ public class AgricultorService {
     }
 
     @Transactional
-    public Agricultor editar(Long id, Agricultor dados) {
+    public Agricultor editar(Long id, Agricultor dados, Set<Long> produtosRemovidos) {
         Agricultor agricultor = buscarPorId(id);
         if (repository.dapJaPertenceAOutroAgricultor(dados.getNumeroDap(), id)) {
             throw new RegraNegocioException("Ja existe um agricultor com a DAP " + dados.getNumeroDap());
@@ -70,7 +72,7 @@ public class AgricultorService {
         // Resolve os produtos antes de alterar qualquer campo: uma referencia
         // invalida interrompe a operacao sem deixar a entidade parcialmente alterada.
         Set<Produto> produtos = resolverProdutosParaEdicao(agricultor,
-                dados.getProdutosFornecidos(), dados.getProdutosRemovidos());
+                dados.getProdutosFornecidos(), produtosRemovidos);
         agricultor.setNome(dados.getNome());
         agricultor.setEmail(dados.getEmail());
         agricultor.setTelefone(dados.getTelefone());

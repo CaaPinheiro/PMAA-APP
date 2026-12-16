@@ -4,15 +4,15 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
+
+import java.math.BigDecimal;
 
 /** RF03 - Cadastro de produtos: Nome e Preco. */
 @Entity
 @Table(name = "produtos")
-@Data
+@Getter
+@Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -28,8 +28,8 @@ public class Produto {
     private String nome;
 
     @Positive(message = "Preco deve ser maior que zero")
-    @Column(nullable = false)
-    private double precoKg;
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal precoKg;
 
     @Column(nullable = false)
     @Builder.Default

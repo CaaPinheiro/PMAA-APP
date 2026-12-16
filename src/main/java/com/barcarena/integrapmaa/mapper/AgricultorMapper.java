@@ -15,9 +15,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Mapeamento entre os DTOs do modulo de Agricultores e as entidades JPA.
- */
+
 @Component
 public class AgricultorMapper {
 
@@ -44,9 +42,6 @@ public class AgricultorMapper {
                 .validadeDap(dto.validadeDap())
                 .endereco(toEndereco(dto.endereco()))
                 .produtosFornecidos(toReferencias(dto.produtosFornecidos()))
-                .produtosRemovidos(dto.produtosRemovidos() == null
-                        ? null
-                        : new LinkedHashSet<>(dto.produtosRemovidos()))
                 .observacoes(dto.observacoes())
                 .build();
     }
@@ -98,11 +93,6 @@ public class AgricultorMapper {
                 endereco.getCep());
     }
 
-    /**
-     * Converte as referencias recebidas em produtos com apenas o id preenchido.
-     * Preserva elementos nulos para que o service aplique as regras de validacao
-     * existentes (referencia nula, referencia sem id).
-     */
     private Set<Produto> toReferencias(Set<ProdutoReferenciaDTO> referencias) {
         if (referencias == null) {
             return null;

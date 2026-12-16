@@ -1,7 +1,9 @@
 package com.barcarena.integrapmaa.service;
 
+import com.barcarena.integrapmaa.dto.ConsultaEntregaAgricultorDTO;
 import com.barcarena.integrapmaa.exception.RecursoNaoEncontradoException;
 import com.barcarena.integrapmaa.exception.RegraNegocioException;
+import com.barcarena.integrapmaa.mapper.EntregaAgricultorMapper;
 import com.barcarena.integrapmaa.model.*;
 import com.barcarena.integrapmaa.repository.*;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +40,7 @@ public class EntregaAgricultorService {
     private final ProdutoRepository produtoRepository;
     private final FuncionarioRepository funcionarioRepository;
     private final PagamentoRepository pagamentoRepository;
+    private final EntregaAgricultorMapper mapper;
 
     public List<EntregaAgricultor> listarTodas() {
         return entregaRepository.findAllByOrderByDataEntregaDescIdDesc();
@@ -102,6 +105,19 @@ public class EntregaAgricultorService {
         return new PageImpl<>(conteudo, pageable, idsPage.getTotalElements());
     }
 
+    @Transactional(readOnly = true)
+    public Page<ConsultaEntregaAgricultorDTO> buscarPaginadoDTO(Long agricultorId,
+                                                                 LocalDate dataInicial,
+                                                                 LocalDate dataFinal,
+                                                                 String q,
+                                                                 Integer page,
+                                                                 Integer size,
+                                                                 String sort,
+                                                                 String direction) {
+        return buscarPaginado(agricultorId, dataInicial, dataFinal, q, page, size, sort, direction)
+                .map(mapper::toConsultaDTO);
+    }
+
     private String textoOuNulo(String valor) {
         if (valor == null) {
             return null;
@@ -113,6 +129,13 @@ public class EntregaAgricultorService {
     public EntregaAgricultor buscarPorId(Long id) {
         return entregaRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Entrega nao encontrada: " + id));
+    }
+
+    @Transactional(readOnly = true)
+    public ConsultaEntregaAgricultorDTO buscarPorIdDTO(Long id) {
+        EntregaAgricultor entrega = entregaRepository.buscarComDetalhesPorId(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Entrega nao encontrada: " + id));
+        return mapper.toConsultaDTO(entrega);
     }
 
     @Transactional
@@ -155,12 +178,21 @@ public class EntregaAgricultorService {
             novo.setProduto(produto);
             novo.setQuantidadeKg(item.getQuantidadeKg());
             // Congela o preco vigente: reajustes futuros nao alteram o passado.
-            novo.setPrecoPraticado(produto.getPrecoKg());
+            novo.setPrecoPraticado(produto.getPrecoKg().doubleValue());
             novo.setEntregaAgricultor(entrega);
             entrega.getItens().add(novo);
         }
 
         return entregaRepository.save(entrega);
+    }
+
+    @Transactional
+    public ConsultaEntregaAgricultorDTO registrarDTO(EntregaAgricultor dados, String loginUsuario) {
+        EntregaAgricultor salva = registrar(dados, loginUsuario);
+        EntregaAgricultor comDetalhes = entregaRepository.buscarComDetalhesPorId(salva.getId())
+                .orElseThrow(() -> new RecursoNaoEncontradoException(
+                        "Entrega nao encontrada: " + salva.getId()));
+        return mapper.toConsultaDTO(comDetalhes);
     }
 
     @Transactional

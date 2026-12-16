@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface EntregaAgricultorRepository extends JpaRepository<EntregaAgricultor, Long> {
@@ -84,6 +85,23 @@ public interface EntregaAgricultorRepository extends JpaRepository<EntregaAgricu
                                  Pageable pageable);
 
     /** Carrega os recebimentos da pagina com os itens em uma unica consulta. */
-    @Query("select distinct e from EntregaAgricultor e left join fetch e.itens where e.id in :ids")
+    @Query("""
+            select distinct e from EntregaAgricultor e
+            left join fetch e.itens i
+            left join fetch i.produto
+            left join fetch e.agricultor a
+            left join fetch a.produtosFornecidos
+            where e.id in :ids
+            """)
     List<EntregaAgricultor> buscarComItensPorIds(@Param("ids") Collection<Long> ids);
+
+    @Query("""
+            select distinct e from EntregaAgricultor e
+            left join fetch e.itens i
+            left join fetch i.produto
+            left join fetch e.agricultor a
+            left join fetch a.produtosFornecidos
+            where e.id = :id
+            """)
+    Optional<EntregaAgricultor> buscarComDetalhesPorId(@Param("id") Long id);
 }

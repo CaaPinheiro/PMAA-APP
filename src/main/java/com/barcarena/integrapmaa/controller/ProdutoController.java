@@ -1,5 +1,9 @@
 package com.barcarena.integrapmaa.controller;
 
+import com.barcarena.integrapmaa.dto.ProdutoAtualizacaoDTO;
+import com.barcarena.integrapmaa.dto.ProdutoCriacaoDTO;
+import com.barcarena.integrapmaa.dto.ProdutoRespostaDTO;
+import com.barcarena.integrapmaa.mapper.ProdutoMapper;
 import com.barcarena.integrapmaa.model.Produto;
 import com.barcarena.integrapmaa.service.ProdutoService;
 import jakarta.validation.Valid;
@@ -17,25 +21,29 @@ import java.util.List;
 public class ProdutoController {
 
     private final ProdutoService service;
+    private final ProdutoMapper mapper;
 
     @GetMapping
-    public List<Produto> listar() {
-        return service.listarAtivos();
+    public List<ProdutoRespostaDTO> listar() {
+        return service.listarAtivos().stream()
+                .map(mapper::toProdutoRespostaDTO)
+                .toList();
     }
 
     @GetMapping("/{id}")
-    public Produto buscar(@PathVariable Long id) {
-        return service.buscarPorId(id);
+    public ProdutoRespostaDTO buscar(@PathVariable Long id) {
+        return mapper.toProdutoRespostaDTO(service.buscarPorId(id));
     }
 
     @PostMapping
-    public ResponseEntity<Produto> cadastrar(@Valid @RequestBody Produto produto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.cadastrar(produto));
+    public ResponseEntity<ProdutoRespostaDTO> cadastrar(@Valid @RequestBody ProdutoCriacaoDTO dto) {
+        Produto produto = service.cadastrar(mapper.toProduto(dto));
+        return ResponseEntity.status(HttpStatus.CREATED).body(mapper.toProdutoRespostaDTO(produto));
     }
 
     @PutMapping("/{id}")
-    public Produto editar(@PathVariable Long id, @Valid @RequestBody Produto produto) {
-        return service.editar(id, produto);
+    public ProdutoRespostaDTO editar(@PathVariable Long id, @Valid @RequestBody ProdutoAtualizacaoDTO dto) {
+        return mapper.toProdutoRespostaDTO(service.editar(id, mapper.toProduto(dto)));
     }
 
     @DeleteMapping("/{id}")

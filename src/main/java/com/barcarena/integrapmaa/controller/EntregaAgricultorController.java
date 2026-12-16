@@ -5,7 +5,6 @@ import com.barcarena.integrapmaa.dto.PaginaEntregasAgricultorDTO;
 import com.barcarena.integrapmaa.model.EntregaAgricultor;
 import com.barcarena.integrapmaa.service.EntregaAgricultorService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -32,10 +31,10 @@ public class EntregaAgricultorController {
             @RequestParam(defaultValue = "10") Integer size,
             @RequestParam(defaultValue = "dataEntrega") String sort,
             @RequestParam(defaultValue = "DESC") String direction) {
-        Page<EntregaAgricultor> pagina = service.buscarPaginado(
+        var pagina = service.buscarPaginadoDTO(
                 agricultorId, dataInicial, dataFinal, q, page, size, sort, direction);
         return new PaginaEntregasAgricultorDTO(
-                pagina.getContent().stream().map(ConsultaEntregaAgricultorDTO::de).toList(),
+                pagina.getContent(),
                 pagina.getNumber(),
                 pagina.getSize(),
                 pagina.getTotalElements(),
@@ -46,14 +45,14 @@ public class EntregaAgricultorController {
 
     @GetMapping("/{id}")
     public ConsultaEntregaAgricultorDTO buscar(@PathVariable Long id) {
-        return ConsultaEntregaAgricultorDTO.de(service.buscarPorId(id));
+        return service.buscarPorIdDTO(id);
     }
 
     @PostMapping
     public ResponseEntity<ConsultaEntregaAgricultorDTO> registrar(@RequestBody EntregaAgricultor entrega,
                                                                   Principal principal) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ConsultaEntregaAgricultorDTO.de(service.registrar(entrega, principal.getName())));
+                .body(service.registrarDTO(entrega, principal.getName()));
     }
 
     @DeleteMapping("/{id}")
