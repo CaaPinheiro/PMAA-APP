@@ -2,6 +2,7 @@ package com.barcarena.integrapmaa.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
+import com.barcarena.integrapmaa.util.PrecisaoDecimal;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -9,6 +10,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -43,11 +45,17 @@ public class EntregaAgricultor {
     @Builder.Default
     private List<ItemEntregaAgricultor> itens = new ArrayList<>();
 
-    public double calcularTotalKg() {
-        return itens.stream().mapToDouble(ItemEntrega::getQuantidadeKg).sum();
+    public BigDecimal calcularTotalKg() {
+        return itens.stream()
+                .map(ItemEntrega::getQuantidadeKg)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(PrecisaoDecimal.ESCALA_QUANTIDADE);
     }
 
-    public double calcularValorTotal() {
-        return itens.stream().mapToDouble(ItemEntregaAgricultor::calcularSubtotal).sum();
+    public BigDecimal calcularValorTotal() {
+        return itens.stream()
+                .map(ItemEntregaAgricultor::calcularSubtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(PrecisaoDecimal.ESCALA_MONETARIA);
     }
 }

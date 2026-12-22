@@ -1,5 +1,6 @@
 package com.barcarena.integrapmaa.dto;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 public record ResumoDashboard(
@@ -11,9 +12,9 @@ public record ResumoDashboard(
         Long dapsVencidas,
         Integer entregasAgricultorMes,
         Integer entregasCestaMes,
-        Double quantidadeRecebidaKgMes,
-        Double valorRecebidoMes,
-        Double quantidadeDistribuidaKgMes,
+        BigDecimal quantidadeRecebidaKgMes,
+        BigDecimal valorRecebidoMes,
+        BigDecimal quantidadeDistribuidaKgMes,
         Long agricultoresParticipantes,
         Long beneficiariosAtendidos,
         List<UltimoLancamento> ultimosRecebidos,

@@ -5,12 +5,14 @@ import com.barcarena.integrapmaa.exception.RegraNegocioException;
 import com.barcarena.integrapmaa.model.EntregaCesta;
 import com.barcarena.integrapmaa.model.ItemEntregaCesta;
 import com.barcarena.integrapmaa.repository.*;
+import com.barcarena.integrapmaa.util.PrecisaoDecimal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.math.BigDecimal;
 import java.util.*;
 
 /**
@@ -35,36 +37,45 @@ public class RelatorioService {
     public RelatorioEntregasAgricultores entregasAgricultores(int mes, int ano) {
         List<SaldoMensal> saldos = saldoService.calcularTodos(mes, ano);
 
-        Map<String, double[]> acumulado = new LinkedHashMap<>(); // produto -> [qtd, valor]
+        Map<String, BigDecimal> quantidades = new LinkedHashMap<>();
+        Map<String, BigDecimal> valores = new LinkedHashMap<>();
         int totalEntregas = 0;
 
         for (SaldoMensal saldo : saldos) {
             totalEntregas += saldo.totalEntregas();
             for (ItemSaldo item : saldo.itens()) {
-                double[] atual = acumulado.computeIfAbsent(item.produto(), k -> new double[2]);
-                atual[0] += item.quantidadeKg();
-                atual[1] += item.subtotal();
+                quantidades.merge(item.produto(), item.quantidadeKg(), BigDecimal::add);
+                valores.merge(item.produto(), item.subtotal(), BigDecimal::add);
             }
         }
 
         List<ItemSaldo> totaisPorProduto = new ArrayList<>();
-        acumulado.forEach((produto, valores) -> {
-            double quantidade = SaldoService.arredondar(valores[0]);
-            double valor = SaldoService.arredondar(valores[1]);
+        quantidades.forEach((produto, quantidadeBruta) -> {
+            BigDecimal quantidade = quantidadeBruta.setScale(PrecisaoDecimal.ESCALA_QUANTIDADE);
+            BigDecimal valor = valores.get(produto).setScale(PrecisaoDecimal.ESCALA_MONETARIA);
             // Preco medio ponderado do produto no periodo
-            double precoMedio = quantidade > 0 ? SaldoService.arredondar(valor / quantidade) : 0;
+            BigDecimal precoMedio = quantidade.signum() > 0
+                    ? valor.divide(quantidade, PrecisaoDecimal.ESCALA_PRECO,
+                            PrecisaoDecimal.ARREDONDAMENTO_MONETARIO)
+                    : BigDecimal.ZERO.setScale(PrecisaoDecimal.ESCALA_PRECO);
             totaisPorProduto.add(new ItemSaldo(produto, quantidade, precoMedio, valor));
         });
         totaisPorProduto.sort(Comparator.comparing(ItemSaldo::produto, String.CASE_INSENSITIVE_ORDER));
 
-        double quantidadeTotal = saldos.stream().mapToDouble(SaldoMensal::quantidadeTotalKg).sum();
-        double valorTotal = saldos.stream().mapToDouble(SaldoMensal::valorTotal).sum();
+        BigDecimal quantidadeTotal = saldos.stream()
+                .map(SaldoMensal::quantidadeTotalKg)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(PrecisaoDecimal.ESCALA_QUANTIDADE);
+        BigDecimal valorTotal = saldos.stream()
+                .map(SaldoMensal::valorTotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(PrecisaoDecimal.ESCALA_MONETARIA);
 
         return new RelatorioEntregasAgricultores(
                 mes, ano, saldos, totaisPorProduto,
                 saldos.size(), totalEntregas,
-                SaldoService.arredondar(quantidadeTotal),
-                SaldoService.arredondar(valorTotal));
+                quantidadeTotal,
+                valorTotal);
     }
 
     /** Relatorio da distribuicao de cestas as entidades no mes. */
@@ -78,11 +89,11 @@ public class RelatorioService {
         }
 
         List<DistribuicaoBeneficiario> linhas = new ArrayList<>();
-        Map<String, Double> totalGeralProdutos = new LinkedHashMap<>();
+        Map<String, BigDecimal> totalGeralProdutos = new LinkedHashMap<>();
         int totalCestas = 0;
 
         for (List<EntregaCesta> doBeneficiario : porBeneficiario.values()) {
-            Map<String, Double> porProduto = new LinkedHashMap<>();
+            Map<String, BigDecimal> porProduto = new LinkedHashMap<>();
             int cestas = 0;
 
             for (EntregaCesta entrega : doBeneficiario) {
@@ -90,8 +101,8 @@ public class RelatorioService {
                 for (ItemEntregaCesta item : entrega.getItens()) {
                     String nome = item.getProduto() != null
                             ? item.getProduto().getNome() : "Produto removido";
-                    porProduto.merge(nome, item.getQuantidadeKg(), Double::sum);
-                    totalGeralProdutos.merge(nome, item.getQuantidadeKg(), Double::sum);
+                    porProduto.merge(nome, item.getQuantidadeKg(), BigDecimal::add);
+                    totalGeralProdutos.merge(nome, item.getQuantidadeKg(), BigDecimal::add);
                 }
             }
             totalCestas += cestas;
@@ -99,12 +110,14 @@ public class RelatorioService {
             List<DistribuicaoBeneficiario.ItemDistribuicao> itens = new ArrayList<>();
             porProduto.forEach((produto, quantidade) -> itens.add(
                     new DistribuicaoBeneficiario.ItemDistribuicao(
-                            produto, SaldoService.arredondar(quantidade))));
+                            produto, quantidade.setScale(PrecisaoDecimal.ESCALA_QUANTIDADE))));
             itens.sort(Comparator.comparing(
                     DistribuicaoBeneficiario.ItemDistribuicao::produto, String.CASE_INSENSITIVE_ORDER));
 
-            double quantidadeTotal = itens.stream()
-                    .mapToDouble(DistribuicaoBeneficiario.ItemDistribuicao::quantidadeKg).sum();
+            BigDecimal quantidadeTotal = itens.stream()
+                    .map(DistribuicaoBeneficiario.ItemDistribuicao::quantidadeKg)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add)
+                    .setScale(PrecisaoDecimal.ESCALA_QUANTIDADE);
 
             var beneficiario = doBeneficiario.get(0).getBeneficiario();
             linhas.add(new DistribuicaoBeneficiario(
@@ -114,7 +127,7 @@ public class RelatorioService {
                     doBeneficiario.size(),
                     cestas,
                     itens,
-                    SaldoService.arredondar(quantidadeTotal)));
+                    quantidadeTotal));
         }
 
         linhas.sort(Comparator.comparing(
@@ -123,17 +136,19 @@ public class RelatorioService {
         List<DistribuicaoBeneficiario.ItemDistribuicao> totaisPorProduto = new ArrayList<>();
         totalGeralProdutos.forEach((produto, quantidade) -> totaisPorProduto.add(
                 new DistribuicaoBeneficiario.ItemDistribuicao(
-                        produto, SaldoService.arredondar(quantidade))));
+                        produto, quantidade.setScale(PrecisaoDecimal.ESCALA_QUANTIDADE))));
         totaisPorProduto.sort(Comparator.comparing(
                 DistribuicaoBeneficiario.ItemDistribuicao::produto, String.CASE_INSENSITIVE_ORDER));
 
-        double quantidadeTotal = totaisPorProduto.stream()
-                .mapToDouble(DistribuicaoBeneficiario.ItemDistribuicao::quantidadeKg).sum();
+        BigDecimal quantidadeTotal = totaisPorProduto.stream()
+                .map(DistribuicaoBeneficiario.ItemDistribuicao::quantidadeKg)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(PrecisaoDecimal.ESCALA_QUANTIDADE);
 
         return new RelatorioDistribuicaoCestas(
                 mes, ano, linhas, totaisPorProduto,
                 linhas.size(), entregas.size(), totalCestas,
-                SaldoService.arredondar(quantidadeTotal));
+                quantidadeTotal);
     }
 
     /**
@@ -147,10 +162,14 @@ public class RelatorioService {
         List<SaldoMensal> saldos = saldoService.calcularTodos(mes, ano);
         RelatorioDistribuicaoCestas distribuicao = distribuicaoCestas(mes, ano);
 
-        double kgRecebido = SaldoService.arredondar(
-                saldos.stream().mapToDouble(SaldoMensal::quantidadeTotalKg).sum());
-        double valorRecebido = SaldoService.arredondar(
-                saldos.stream().mapToDouble(SaldoMensal::valorTotal).sum());
+        BigDecimal kgRecebido = saldos.stream()
+                .map(SaldoMensal::quantidadeTotalKg)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(PrecisaoDecimal.ESCALA_QUANTIDADE);
+        BigDecimal valorRecebido = saldos.stream()
+                .map(SaldoMensal::valorTotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(PrecisaoDecimal.ESCALA_MONETARIA);
         int totalRecebimentos = saldos.stream().mapToInt(SaldoMensal::totalEntregas).sum();
 
         long dapsVencidas = agricultorRepository.findByAtivoTrueOrderByNome().stream()
@@ -228,7 +247,7 @@ public class RelatorioService {
                 .map(entrega -> new UltimoLancamento(
                         entrega.getId(),
                         entrega.getAgricultor().getNome(),
-                        SaldoService.arredondar(entrega.calcularTotalKg()),
+                        entrega.calcularTotalKg(),
                         entrega.getDataEntrega()))
                 .toList();
     }
@@ -239,7 +258,7 @@ public class RelatorioService {
                 .map(entrega -> new UltimoLancamento(
                         entrega.getId(),
                         entrega.getBeneficiario().getNome(),
-                        SaldoService.arredondar(entrega.calcularTotalKg()),
+                        entrega.calcularTotalKg(),
                         entrega.getDataEntrega()))
                 .toList();
     }

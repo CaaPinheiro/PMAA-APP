@@ -1,8 +1,10 @@
 package com.barcarena.integrapmaa.dto;
 
+import java.math.BigDecimal;
+
 public record ItemEntregaAgricultorRespostaDTO(
         Long id,
         ProdutoRespostaDTO produto,
-        double quantidadeKg,
-        double precoPraticado
+        BigDecimal quantidadeKg,
+        BigDecimal precoPraticado
 ) {}

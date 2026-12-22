@@ -1,5 +1,6 @@
 package com.barcarena.integrapmaa.dto;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /** RF08 - Relatorio mensal consolidado das entregas dos agricultores. */
@@ -10,6 +11,6 @@ public record RelatorioEntregasAgricultores(
         List<ItemSaldo> totaisPorProduto,
         int totalAgricultores,
         int totalEntregas,
-        double quantidadeTotalKg,
-        double valorTotalGeral
+        BigDecimal quantidadeTotalKg,
+        BigDecimal valorTotalGeral
 ) {}

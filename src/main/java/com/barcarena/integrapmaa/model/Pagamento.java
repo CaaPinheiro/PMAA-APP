@@ -8,6 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
+import java.math.BigDecimal;
 
 /**
  * Registro de que o saldo mensal de um agricultor (RF05) foi
@@ -43,11 +44,11 @@ public class Pagamento {
     @Column(name = "ano_referencia", nullable = false)
     private int anoReferencia;
 
-    @Column(nullable = false)
-    private double valorTotal;
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal valorTotal;
 
-    @Column(nullable = false)
-    private double quantidadeTotalKg;
+    @Column(nullable = false, precision = 12, scale = 3)
+    private BigDecimal quantidadeTotalKg;
 
     @Column(nullable = false)
     private int totalEntregas;

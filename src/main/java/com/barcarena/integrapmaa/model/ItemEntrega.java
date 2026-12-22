@@ -5,6 +5,8 @@ import jakarta.validation.constraints.Positive;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
 /**
  * Superclasse abstrata dos itens movimentados no programa.
  * Concentra o que e comum as duas pontas do fluxo (recebimento do
@@ -24,6 +26,6 @@ public abstract class ItemEntrega {
     private Produto produto;
 
     @Positive(message = "Quantidade deve ser maior que zero")
-    @Column(nullable = false)
-    private double quantidadeKg;
+    @Column(nullable = false, precision = 12, scale = 3)
+    private BigDecimal quantidadeKg;
 }

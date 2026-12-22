@@ -1,6 +1,7 @@
 package com.barcarena.integrapmaa.dto;
 
 import java.time.LocalDate;
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -16,8 +17,8 @@ public record SaldoMensal(
         int ano,
         int totalEntregas,
         List<ItemSaldo> itens,
-        double quantidadeTotalKg,
-        double valorTotal,
+        BigDecimal quantidadeTotalKg,
+        BigDecimal valorTotal,
         boolean pago,
         LocalDate dataPagamento
 ) {}

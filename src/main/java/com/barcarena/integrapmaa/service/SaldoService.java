@@ -9,6 +9,7 @@ import com.barcarena.integrapmaa.model.ItemEntregaAgricultor;
 import com.barcarena.integrapmaa.model.Pagamento;
 import com.barcarena.integrapmaa.repository.EntregaAgricultorRepository;
 import com.barcarena.integrapmaa.repository.PagamentoRepository;
+import com.barcarena.integrapmaa.util.PrecisaoDecimal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -18,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.math.BigDecimal;
 
 /**
  * RF05 - Saldo dos produtos vendidos.
@@ -69,29 +71,45 @@ public class SaldoService {
                                List<EntregaAgricultor> entregas) {
 
         // Chave "produto|preco" preserva a ordem de aparicao dos produtos.
-        Map<String, ItemSaldo> consolidado = new LinkedHashMap<>();
+        Map<String, BigDecimal> quantidades = new LinkedHashMap<>();
+        Map<String, BigDecimal> subtotais = new LinkedHashMap<>();
+        Map<String, String> nomesProdutos = new LinkedHashMap<>();
+        Map<String, BigDecimal> precosPraticados = new LinkedHashMap<>();
 
         for (EntregaAgricultor entrega : entregas) {
             for (ItemEntregaAgricultor item : entrega.getItens()) {
                 String nomeProduto = item.getProduto() != null
                         ? item.getProduto().getNome() : "Produto removido";
-                String chave = nomeProduto + "|" + item.getPrecoPraticado();
+                BigDecimal preco = item.getPrecoPraticado().setScale(PrecisaoDecimal.ESCALA_PRECO);
+                String chave = nomeProduto + "|" + preco;
 
-                ItemSaldo atual = consolidado.get(chave);
-                double quantidade = (atual == null ? 0 : atual.quantidadeKg()) + item.getQuantidadeKg();
-
-                consolidado.put(chave, new ItemSaldo(
-                        nomeProduto,
-                        arredondar(quantidade),
-                        item.getPrecoPraticado(),
-                        arredondar(quantidade * item.getPrecoPraticado())
-                ));
+                quantidades.merge(chave, item.getQuantidadeKg(), BigDecimal::add);
+                BigDecimal subtotal = item.getQuantidadeKg().multiply(preco).setScale(
+                        PrecisaoDecimal.ESCALA_MONETARIA,
+                        PrecisaoDecimal.ARREDONDAMENTO_MONETARIO);
+                subtotais.merge(chave, subtotal, BigDecimal::add);
+                nomesProdutos.putIfAbsent(chave, nomeProduto);
+                precosPraticados.putIfAbsent(chave, preco);
             }
         }
 
-        List<ItemSaldo> itens = new ArrayList<>(consolidado.values());
-        double quantidadeTotal = itens.stream().mapToDouble(ItemSaldo::quantidadeKg).sum();
-        double valorTotal = itens.stream().mapToDouble(ItemSaldo::subtotal).sum();
+        List<ItemSaldo> itens = new ArrayList<>();
+        quantidades.forEach((chave, quantidadeBruta) -> {
+            BigDecimal quantidade = quantidadeBruta.setScale(
+                    PrecisaoDecimal.ESCALA_QUANTIDADE,
+                    PrecisaoDecimal.ARREDONDAMENTO_QUANTIDADE);
+            BigDecimal preco = precosPraticados.get(chave);
+            BigDecimal subtotal = subtotais.get(chave).setScale(PrecisaoDecimal.ESCALA_MONETARIA);
+            itens.add(new ItemSaldo(nomesProdutos.get(chave), quantidade, preco, subtotal));
+        });
+        BigDecimal quantidadeTotal = itens.stream()
+                .map(ItemSaldo::quantidadeKg)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(PrecisaoDecimal.ESCALA_QUANTIDADE);
+        BigDecimal valorTotal = itens.stream()
+                .map(ItemSaldo::subtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(PrecisaoDecimal.ESCALA_MONETARIA);
 
         Optional<Pagamento> pagamento = pagamentoRepository
                 .findByAgricultorIdAndMesReferenciaAndAnoReferencia(agricultor.getId(), mes, ano);
@@ -104,8 +122,8 @@ public class SaldoService {
                 mes, ano,
                 entregas.size(),
                 itens,
-                arredondar(quantidadeTotal),
-                arredondar(valorTotal),
+                quantidadeTotal,
+                valorTotal,
                 pagamento.isPresent(),
                 pagamento.map(Pagamento::getDataPagamento).orElse(null)
         );
@@ -118,9 +136,5 @@ public class SaldoService {
         if (ano < 2000 || ano > 2100) {
             throw new RegraNegocioException("Ano invalido: " + ano);
         }
-    }
-
-    static double arredondar(double valor) {
-        return Math.round(valor * 100.0) / 100.0;
     }
 }

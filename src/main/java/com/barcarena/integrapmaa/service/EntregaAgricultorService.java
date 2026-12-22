@@ -6,6 +6,7 @@ import com.barcarena.integrapmaa.exception.RegraNegocioException;
 import com.barcarena.integrapmaa.mapper.EntregaAgricultorMapper;
 import com.barcarena.integrapmaa.model.*;
 import com.barcarena.integrapmaa.repository.*;
+import com.barcarena.integrapmaa.util.PrecisaoDecimal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -167,7 +169,7 @@ public class EntregaAgricultorService {
             if (item.getProduto() == null || item.getProduto().getId() == null) {
                 throw new RegraNegocioException("Selecione o produto de cada item");
             }
-            if (item.getQuantidadeKg() <= 0) {
+            if (item.getQuantidadeKg() == null || item.getQuantidadeKg().signum() <= 0) {
                 throw new RegraNegocioException("A quantidade de cada item deve ser maior que zero");
             }
             Produto produto = produtoRepository.findById(item.getProduto().getId())
@@ -176,9 +178,16 @@ public class EntregaAgricultorService {
 
             ItemEntregaAgricultor novo = new ItemEntregaAgricultor();
             novo.setProduto(produto);
-            novo.setQuantidadeKg(item.getQuantidadeKg());
+            BigDecimal quantidade = item.getQuantidadeKg().setScale(
+                    PrecisaoDecimal.ESCALA_QUANTIDADE,
+                    PrecisaoDecimal.ARREDONDAMENTO_QUANTIDADE);
+            if (quantidade.signum() <= 0) {
+                throw new RegraNegocioException("A quantidade de cada item deve ser maior que zero");
+            }
+            novo.setQuantidadeKg(quantidade);
             // Congela o preco vigente: reajustes futuros nao alteram o passado.
-            novo.setPrecoPraticado(produto.getPrecoKg().doubleValue());
+            novo.setPrecoPraticado(produto.getPrecoKg().setScale(
+                    PrecisaoDecimal.ESCALA_PRECO));
             novo.setEntregaAgricultor(entrega);
             entrega.getItens().add(novo);
         }

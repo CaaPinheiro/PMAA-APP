@@ -1,11 +1,14 @@
 package com.barcarena.integrapmaa.model;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.barcarena.integrapmaa.util.PrecisaoDecimal;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
+
+import java.math.BigDecimal;
 
 /**
  * Item recebido de um agricultor. Registra o preco praticado no momento
@@ -19,8 +22,8 @@ import lombok.ToString;
 @NoArgsConstructor
 public class ItemEntregaAgricultor extends ItemEntrega {
 
-    @Column(nullable = false)
-    private double precoPraticado;
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal precoPraticado;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "entrega_agricultor_id", nullable = false)
@@ -29,7 +32,9 @@ public class ItemEntregaAgricultor extends ItemEntrega {
     @EqualsAndHashCode.Exclude
     private EntregaAgricultor entregaAgricultor;
 
-    public double calcularSubtotal() {
-        return getQuantidadeKg() * precoPraticado;
+    public BigDecimal calcularSubtotal() {
+        return getQuantidadeKg().multiply(precoPraticado)
+                .setScale(PrecisaoDecimal.ESCALA_MONETARIA,
+                        PrecisaoDecimal.ARREDONDAMENTO_MONETARIO);
     }
 }

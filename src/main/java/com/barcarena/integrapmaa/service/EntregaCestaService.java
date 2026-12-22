@@ -4,11 +4,13 @@ import com.barcarena.integrapmaa.exception.RecursoNaoEncontradoException;
 import com.barcarena.integrapmaa.exception.RegraNegocioException;
 import com.barcarena.integrapmaa.model.*;
 import com.barcarena.integrapmaa.repository.*;
+import com.barcarena.integrapmaa.util.PrecisaoDecimal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.math.BigDecimal;
 
 /** RF04 - Registro da entrega de cestas as entidades beneficiarias. */
 @Service
@@ -62,7 +64,7 @@ public class EntregaCestaService {
             if (item.getProduto() == null || item.getProduto().getId() == null) {
                 throw new RegraNegocioException("Selecione o produto de cada item");
             }
-            if (item.getQuantidadeKg() <= 0) {
+            if (item.getQuantidadeKg() == null || item.getQuantidadeKg().signum() <= 0) {
                 throw new RegraNegocioException("A quantidade de cada item deve ser maior que zero");
             }
             Produto produto = produtoRepository.findById(item.getProduto().getId())
@@ -71,7 +73,13 @@ public class EntregaCestaService {
 
             ItemEntregaCesta novo = new ItemEntregaCesta();
             novo.setProduto(produto);
-            novo.setQuantidadeKg(item.getQuantidadeKg());
+            BigDecimal quantidade = item.getQuantidadeKg().setScale(
+                    PrecisaoDecimal.ESCALA_QUANTIDADE,
+                    PrecisaoDecimal.ARREDONDAMENTO_QUANTIDADE);
+            if (quantidade.signum() <= 0) {
+                throw new RegraNegocioException("A quantidade de cada item deve ser maior que zero");
+            }
+            novo.setQuantidadeKg(quantidade);
             novo.setEntregaCesta(entrega);
             entrega.getItens().add(novo);
         }
