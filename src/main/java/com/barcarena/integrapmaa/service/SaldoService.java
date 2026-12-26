@@ -70,18 +70,18 @@ public class SaldoService {
     private SaldoMensal montar(Agricultor agricultor, int mes, int ano,
                                List<EntregaAgricultor> entregas) {
 
-        // Chave "produto|preco" preserva a ordem de aparicao dos produtos.
-        Map<String, BigDecimal> quantidades = new LinkedHashMap<>();
-        Map<String, BigDecimal> subtotais = new LinkedHashMap<>();
-        Map<String, String> nomesProdutos = new LinkedHashMap<>();
-        Map<String, BigDecimal> precosPraticados = new LinkedHashMap<>();
+        Map<ChaveAgrupamento, BigDecimal> quantidades = new LinkedHashMap<>();
+        Map<ChaveAgrupamento, BigDecimal> subtotais = new LinkedHashMap<>();
+        Map<ChaveAgrupamento, String> nomesProdutos = new LinkedHashMap<>();
+        Map<ChaveAgrupamento, BigDecimal> precosPraticados = new LinkedHashMap<>();
 
         for (EntregaAgricultor entrega : entregas) {
             for (ItemEntregaAgricultor item : entrega.getItens()) {
                 String nomeProduto = item.getProduto() != null
                         ? item.getProduto().getNome() : "Produto removido";
                 BigDecimal preco = item.getPrecoPraticado().setScale(PrecisaoDecimal.ESCALA_PRECO);
-                String chave = nomeProduto + "|" + preco;
+                ChaveAgrupamento chave = new ChaveAgrupamento(
+                        item.getProduto() == null ? null : item.getProduto().getId(), preco);
 
                 quantidades.merge(chave, item.getQuantidadeKg(), BigDecimal::add);
                 BigDecimal subtotal = item.getQuantidadeKg().multiply(preco).setScale(
@@ -100,7 +100,7 @@ public class SaldoService {
                     PrecisaoDecimal.ARREDONDAMENTO_QUANTIDADE);
             BigDecimal preco = precosPraticados.get(chave);
             BigDecimal subtotal = subtotais.get(chave).setScale(PrecisaoDecimal.ESCALA_MONETARIA);
-            itens.add(new ItemSaldo(nomesProdutos.get(chave), quantidade, preco, subtotal));
+            itens.add(new ItemSaldo(chave.produtoId(), nomesProdutos.get(chave), quantidade, preco, subtotal));
         });
         BigDecimal quantidadeTotal = itens.stream()
                 .map(ItemSaldo::quantidadeKg)
@@ -128,6 +128,8 @@ public class SaldoService {
                 pagamento.map(Pagamento::getDataPagamento).orElse(null)
         );
     }
+
+    private record ChaveAgrupamento(Long produtoId, BigDecimal preco) {}
 
     private void validarPeriodo(int mes, int ano) {
         if (mes < 1 || mes > 12) {

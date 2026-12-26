@@ -5,6 +5,7 @@ import com.barcarena.integrapmaa.exception.RecursoNaoEncontradoException;
 import com.barcarena.integrapmaa.exception.RegraNegocioException;
 import com.barcarena.integrapmaa.model.Agricultor;
 import com.barcarena.integrapmaa.model.Funcionario;
+import com.barcarena.integrapmaa.model.ItemPagamento;
 import com.barcarena.integrapmaa.model.Pagamento;
 import com.barcarena.integrapmaa.repository.FuncionarioRepository;
 import com.barcarena.integrapmaa.repository.PagamentoRepository;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -38,12 +40,22 @@ public class PagamentoService {
     }
 
     public Pagamento buscarPorId(Long id) {
-        return pagamentoRepository.findById(id)
+        return pagamentoRepository.findWithItensById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Pagamento nao encontrado: " + id));
     }
 
     @Transactional
     public Pagamento autorizar(Long agricultorId, int mes, int ano, String loginUsuario) {
+        if (agricultorId == null) {
+            throw new RegraNegocioException("Informe o agricultor da autorizacao");
+        }
+        if (mes < 1 || mes > 12) {
+            throw new RegraNegocioException("Mes invalido: " + mes);
+        }
+        if (ano < 2000 || ano > 2100) {
+            throw new RegraNegocioException("Ano invalido: " + ano);
+        }
+
         pagamentoRepository.findByAgricultorIdAndMesReferenciaAndAnoReferencia(agricultorId, mes, ano)
                 .ifPresent(p -> {
                     throw new RegraNegocioException(
@@ -66,7 +78,7 @@ public class PagamentoService {
 
         Agricultor agricultor = agricultorService.buscarPorId(agricultorId);
 
-        return pagamentoRepository.save(Pagamento.builder()
+        Pagamento pagamento = Pagamento.builder()
                 .agricultor(agricultor)
                 .autorizadoPor(responsavel)
                 .mesReferencia(mes)
@@ -75,7 +87,19 @@ public class PagamentoService {
                 .quantidadeTotalKg(saldo.quantidadeTotalKg())
                 .totalEntregas(saldo.totalEntregas())
                 .dataPagamento(LocalDate.now())
-                .build());
+                .itens(new ArrayList<>())
+                .build();
+
+        saldo.itens().forEach(item -> pagamento.getItens().add(ItemPagamento.builder()
+                .pagamento(pagamento)
+                .produtoId(item.produtoId())
+                .nomeProduto(item.produto())
+                .quantidadeKg(item.quantidadeKg())
+                .precoUnitario(item.precoUnitario())
+                .subtotal(item.subtotal())
+                .build()));
+
+        return pagamentoRepository.save(pagamento);
     }
 
     /** Cancela a autorizacao, reabrindo o periodo para correcoes. */

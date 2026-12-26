@@ -51,6 +51,7 @@ public class SecurityConfig {
                 // RF07 - operacoes administrativas restritas
                 .requestMatchers("/api/funcionarios/**").hasRole("ADMINISTRADOR")
                 .requestMatchers("/api/pagamentos/**").hasRole("ADMINISTRADOR")
+                .requestMatchers("/api/saldos/**").hasRole("ADMINISTRADOR")
                 .anyRequest().authenticated()
             )
             // Sem esta configuracao o Spring usa Http403ForbiddenEntryPoint e

@@ -1,7 +1,13 @@
 package com.barcarena.integrapmaa.controller;
 
+import com.barcarena.integrapmaa.dto.PagamentoResponse;
 import com.barcarena.integrapmaa.model.Pagamento;
 import com.barcarena.integrapmaa.service.PagamentoService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,25 +24,31 @@ public class PagamentoController {
 
     private final PagamentoService service;
 
-    public record AutorizacaoRequest(Long agricultorId, Integer mes, Integer ano) {}
+    public record AutorizacaoRequest(
+            @NotNull @Positive Long agricultorId,
+            @NotNull @Min(1) @Max(12) Integer mes,
+            @NotNull @Min(2000) @Max(2100) Integer ano
+    ) {}
 
     @GetMapping
-    public List<Pagamento> listar(@RequestParam(required = false) Long agricultorId) {
-        return agricultorId == null
+    public List<PagamentoResponse> listar(@RequestParam(required = false) Long agricultorId) {
+        List<Pagamento> pagamentos = agricultorId == null
                 ? service.listarTodos()
                 : service.listarPorAgricultor(agricultorId);
+        return pagamentos.stream().map(PagamentoResponse::de).toList();
     }
 
     @GetMapping("/{id}")
-    public Pagamento buscar(@PathVariable Long id) {
-        return service.buscarPorId(id);
+    public PagamentoResponse buscar(@PathVariable Long id) {
+        return PagamentoResponse.de(service.buscarPorId(id));
     }
 
     @PostMapping("/autorizar")
-    public ResponseEntity<Pagamento> autorizar(@RequestBody AutorizacaoRequest req,
-                                               Principal principal) {
+    public ResponseEntity<PagamentoResponse> autorizar(@Valid @RequestBody AutorizacaoRequest req,
+                                                       Principal principal) {
+        Pagamento pagamento = service.autorizar(req.agricultorId(), req.mes(), req.ano(), principal.getName());
         return ResponseEntity.status(HttpStatus.CREATED).body(
-                service.autorizar(req.agricultorId(), req.mes(), req.ano(), principal.getName()));
+                PagamentoResponse.de(pagamento));
     }
 
     @DeleteMapping("/{id}")
