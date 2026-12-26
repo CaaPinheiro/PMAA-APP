@@ -10,7 +10,7 @@ registrarPagina('agricultores', async function () {
             <table class="tabela">
                 <thead><tr>
                     <th>Nome</th><th>CPF</th><th>DAP</th><th>Validade</th>
-                    <th>Telefone</th><th>Localidade</th><th>Produtos</th><th></th>
+                    <th>Telefone</th><th>Bairro/Comunidade</th><th>Produtos</th><th></th>
                 </tr></thead>
                 <tbody id="tb-agricultores"><tr><td colspan="8" class="vazio">Carregando...</td></tr></tbody>
             </table>
@@ -40,7 +40,7 @@ async function carregarAgricultores() {
             <td>${fmtData(a.validadeDap)}
                 ${vencida ? ' <span class="badge badge-vermelho">Vencida</span>' : ''}</td>
             <td>${escapar(a.telefone) || '—'}</td>
-            <td>${escapar((a.endereco && a.endereco.localidadeRegiao) || '') || '—'}</td>
+            <td>${escapar((a.endereco && a.endereco.bairroComunidade) || '') || '—'}</td>
             <td title="${escapar(produtos.join(', '))}">
                 ${produtos.length ? produtos.length + ' produto(s)' : '—'}</td>
             <td class="acoes">
@@ -78,8 +78,8 @@ function abrirFormAgricultor(id) {
                 <input type="date" id="f-validade" required></div>
         </div>
         <div class="linha-3">
-            <div class="campo"><label>Localidade / comunidade</label>
-                <input type="text" id="f-localidade" placeholder="Ex.: Vila do Conde"></div>
+            <div class="campo"><label>Bairro/Comunidade</label>
+                <input type="text" id="f-bairro" placeholder="Ex.: Centro"></div>
             <div class="campo"><label>Cidade</label>
                 <input type="text" id="f-cidade" value="Barcarena"></div>
             <div class="campo"><label>UF</label>
@@ -100,7 +100,7 @@ function abrirFormAgricultor(id) {
             validadeDap: document.getElementById('f-validade').value,
             observacoes: document.getElementById('f-obs').value.trim(),
             endereco: {
-                localidadeRegiao: document.getElementById('f-localidade').value.trim(),
+                bairroComunidade: document.getElementById('f-bairro').value.trim(),
                 cidade: document.getElementById('f-cidade').value.trim(),
                 uf: document.getElementById('f-uf').value.trim().toUpperCase()
             },
@@ -125,7 +125,7 @@ function abrirFormAgricultor(id) {
         document.getElementById('f-validade').value = a.validadeDap || '';
         document.getElementById('f-obs').value = a.observacoes || '';
         if (a.endereco) {
-            document.getElementById('f-localidade').value = a.endereco.localidadeRegiao || '';
+            document.getElementById('f-bairro').value = a.endereco.bairroComunidade || '';
             document.getElementById('f-cidade').value = a.endereco.cidade || 'Barcarena';
             document.getElementById('f-uf').value = a.endereco.uf || 'PA';
         }

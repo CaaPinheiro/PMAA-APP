@@ -8,7 +8,6 @@ public record EnderecoDTO(
         String numero,
         String complemento,
         String bairroComunidade,
-        String localidadeRegiao,
         String cidade,
         String uf,
         String cep

@@ -8,6 +8,12 @@ function ehAdministrador() {
     return !!u && u.papel === 'ADMINISTRADOR';
 }
 
+function exigirAdministrador() {
+    if (ehAdministrador()) return true;
+    toast('Acesso negado. Esta página exige perfil de administrador.', 'erro');
+    return false;
+}
+
 async function fazerLogin(evento) {
     evento.preventDefault();
     const botao = document.getElementById('btn-login');

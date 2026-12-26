@@ -15,9 +15,13 @@ import { criarAppShell } from './layout/app-shell.js';
 import { renderizarLogin } from './features/auth/login.page.js';
 import { renderizarDashboard } from './features/dashboard/dashboard.page.js';
 import { renderizarNaoEncontrada } from './features/not-found/not-found.page.js';
-import { renderizarEmConstrucao } from './features/em-construcao.page.js';
 import { renderizarAgricultores } from './features/agricultores/agricultores.page.js';
+import { renderizarProdutos } from './features/produtos/produtos.page.js';
+import { renderizarBeneficiarios } from './features/beneficiarios/beneficiarios.page.js';
 import { renderizarRecebimentos } from './features/recebimentos/notas-diarias/recebimentos.page.js';
+import { renderizarNotasMensais } from './features/recebimentos/notas-mensais/notas-mensais.page.js';
+import { renderizarEntregasCesta } from './features/entregas/notas-diarias/entregas-cesta.page.js';
+import { renderizarNotasMensaisDistribuicao } from './features/entregas/notas-mensais/notas-mensais.page.js';
 import { abrirTrocaDeSenha } from './features/auth/change-password.modal.js';
 import { mostrarToast } from './shared/components/toast.js';
 
@@ -44,12 +48,12 @@ const ROTAS = [
   {
     caminho: '/produtos',
     titulo: 'Produtos',
-    renderizar: () => renderizarEmConstrucao('Produtos', 'Catálogo de produtos e preço por kg.')
+    renderizar: renderizarProdutos
   },
   {
     caminho: '/beneficiarios',
     titulo: 'Beneficiários',
-    renderizar: () => renderizarEmConstrucao('Beneficiários', 'Cadastro de entidades e públicos atendidos.')
+    renderizar: renderizarBeneficiarios
   },
   {
     caminho: '/recebimentos/notas-diarias',
@@ -59,17 +63,17 @@ const ROTAS = [
   {
     caminho: '/recebimentos/notas-mensais',
     titulo: 'Recebimentos',
-    renderizar: () => renderizarEmConstrucao('Recebimentos', 'Consolidação mensal dos recebimentos.')
+    renderizar: renderizarNotasMensais
   },
   {
     caminho: '/entregas/notas-diarias',
     titulo: 'Entregas',
-    renderizar: () => renderizarEmConstrucao('Entregas', 'Notas diárias de entrega de cestas.')
+    renderizar: renderizarEntregasCesta
   },
   {
     caminho: '/entregas/notas-mensais',
     titulo: 'Entregas',
-    renderizar: () => renderizarEmConstrucao('Entregas', 'Consolidação mensal das entregas.')
+    renderizar: renderizarNotasMensaisDistribuicao
   }
 ];
 

@@ -49,6 +49,10 @@ public class EntregaCestaService {
 
         Beneficiario beneficiario = beneficiarioRepository.findById(dados.getBeneficiario().getId())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Beneficiario nao encontrado"));
+        if (!beneficiario.isAtivo()) {
+            throw new RegraNegocioException(
+                    "Não é possível registrar a entrega: o beneficiário está inativo.");
+        }
 
         Funcionario responsavel = funcionarioRepository.findByLogin(loginUsuario)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Funcionario nao encontrado"));
@@ -70,6 +74,10 @@ public class EntregaCestaService {
             Produto produto = produtoRepository.findById(item.getProduto().getId())
                     .orElseThrow(() -> new RecursoNaoEncontradoException(
                             "Produto nao encontrado: " + item.getProduto().getId()));
+            if (!produto.isAtivo()) {
+                throw new RegraNegocioException(
+                        "Não é possível registrar a entrega: o produto " + produto.getNome() + " está inativo.");
+            }
 
             ItemEntregaCesta novo = new ItemEntregaCesta();
             novo.setProduto(produto);

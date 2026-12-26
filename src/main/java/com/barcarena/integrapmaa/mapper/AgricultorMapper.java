@@ -71,7 +71,6 @@ public class AgricultorMapper {
                 .numero(dto.numero())
                 .complemento(dto.complemento())
                 .bairroComunidade(dto.bairroComunidade())
-                .localidadeRegiao(dto.localidadeRegiao())
                 .cidade(dto.cidade())
                 .uf(dto.uf())
                 .cep(dto.cep())
@@ -87,7 +86,6 @@ public class AgricultorMapper {
                 endereco.getNumero(),
                 endereco.getComplemento(),
                 endereco.getBairroComunidade(),
-                endereco.getLocalidadeRegiao(),
                 endereco.getCidade(),
                 endereco.getUf(),
                 endereco.getCep());

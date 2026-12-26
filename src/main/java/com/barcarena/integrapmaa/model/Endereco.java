@@ -17,7 +17,6 @@ public class Endereco {
     private String numero;
     private String complemento;
     private String bairroComunidade;
-    private String localidadeRegiao;
     private String cidade;
     private String uf;
     private String cep;
@@ -27,7 +26,6 @@ public class Endereco {
         if (preenchido(logradouro)) sb.append(logradouro);
         if (preenchido(numero)) sb.append(", ").append(numero);
         if (preenchido(bairroComunidade)) sb.append(" - ").append(bairroComunidade);
-        if (preenchido(localidadeRegiao)) sb.append(" - ").append(localidadeRegiao);
         if (preenchido(cidade)) sb.append(", ").append(cidade);
         if (preenchido(uf)) sb.append("/").append(uf);
         return sb.length() > 0 ? sb.toString() : "Endereco nao informado";

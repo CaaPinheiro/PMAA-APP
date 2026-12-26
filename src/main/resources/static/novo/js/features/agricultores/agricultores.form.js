@@ -42,7 +42,7 @@ export function abrirFormularioAgricultor({ agricultor = null, produtos = [], ao
   const numeroDap = campoTexto({ id: 'agr-dap', maxlength: 40, required: true, valor: agricultor?.numeroDap });
   const validadeDap = campoTexto({ id: 'agr-validade', type: 'date', required: true, valor: agricultor?.validadeDap });
 
-  const localidade = campoTexto({ id: 'agr-localidade', valor: agricultor?.endereco?.localidadeRegiao, placeholder: 'Ex.: Vila do Conde' });
+  const bairroComunidade = campoTexto({ id: 'agr-bairro-comunidade', valor: agricultor?.endereco?.bairroComunidade, placeholder: 'Ex.: Centro'});
   const cidade = campoTexto({ id: 'agr-cidade', valor: agricultor?.endereco?.cidade || 'Barcarena' });
   const uf = campoTexto({ id: 'agr-uf', maxlength: 2, valor: agricultor?.endereco?.uf || 'PA' });
 
@@ -151,7 +151,7 @@ export function abrirFormularioAgricultor({ agricultor = null, produtos = [], ao
     criarFormSection({
       titulo: 'Endereço',
       conteudo: [
-        campo('Localidade / comunidade', localidade),
+        campo('Bairro/Comunidade', bairroComunidade),
         campo('Cidade', cidade),
         campo('UF', uf)
       ]
@@ -230,7 +230,7 @@ export function abrirFormularioAgricultor({ agricultor = null, produtos = [], ao
       validadeDap: validadeDap.value,
       observacoes: observacoes.value.trim(),
       endereco: {
-        localidadeRegiao: localidade.value.trim(),
+        bairroComunidade: bairroComunidade.value.trim(),
         cidade: cidade.value.trim(),
         uf: uf.value.trim().toUpperCase()
       },

@@ -41,6 +41,10 @@ const PAGINAS = {};
 function registrarPagina(nome, funcao) { PAGINAS[nome] = funcao; }
 
 function navegar(pagina) {
+    if ((pagina === 'saldos' || pagina === 'pagamentos') && !exigirAdministrador()) {
+        pagina = 'dashboard';
+    }
+
     document.querySelectorAll('.nav-item').forEach(el =>
         el.classList.toggle('active', el.dataset.pagina === pagina));
 

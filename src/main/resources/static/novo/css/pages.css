@@ -331,10 +331,684 @@
   font-size: var(--font-size-content);
 }
 
+/* ---------- Entregas: Notas diárias ---------- */
+.entregas-cesta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-5);
+}
+
+.entregas-cesta__controles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.entregas-cesta__busca {
+  max-inline-size: 480px;
+}
+
+.entregas-cesta__lista {
+  min-inline-size: 0;
+}
+
+.entregas-cesta-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.entregas-cesta-form__grade {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-4);
+}
+
+.entregas-cesta-form__itens {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.entregas-cesta-form__tabela .field__control {
+  inline-size: 100%;
+}
+
+.entregas-cesta-form__produto {
+  min-inline-size: 220px;
+}
+
+.entregas-cesta-form__quantidade {
+  min-inline-size: 130px;
+  text-align: end;
+}
+
+.entregas-cesta-form__acoes {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.entregas-cesta-comprovante {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.entregas-cesta-comprovante__cabecalho {
+  text-align: center;
+}
+
+.entregas-cesta-comprovante__cabecalho h2 {
+  font-size: var(--font-size-section-title);
+}
+
+.entregas-cesta-comprovante__orgao {
+  margin-block-start: var(--spacing-2);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.entregas-cesta-comprovante__dados {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-3) var(--spacing-5);
+  margin: 0;
+}
+
+.entregas-cesta-comprovante__dado dt {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.entregas-cesta-comprovante__dado dd {
+  margin: var(--spacing-1) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.entregas-cesta-comprovante__assinatura {
+  margin-block-start: var(--spacing-6);
+  text-align: center;
+}
+
+.entregas-cesta-comprovante__linha {
+  inline-size: min(320px, 80%);
+  margin-inline: auto;
+  border-block-start: var(--border-width) solid var(--color-text-primary);
+}
+
+.entregas-cesta-comprovante__assinatura p,
+.entregas-cesta-comprovante__rodape {
+  margin-block-start: var(--spacing-2);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  text-align: center;
+}
+
 @media (max-width: 767px) {
   .recebimentos-form__grade,
   .recebimentos-form__grade--tres,
-  .recebimentos-detalhe__grade {
+  .recebimentos-detalhe__grade,
+  .entregas-cesta-form__grade,
+  .entregas-cesta-comprovante__dados {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Recebimentos: Notas mensais ---------- */
+.notas-mensais {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-5);
+  min-inline-size: 0;
+}
+
+.notas-mensais__controles {
+  padding: var(--spacing-4);
+}
+
+.notas-mensais__periodo {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--spacing-3);
+}
+
+.notas-mensais__campo {
+  flex: 0 1 190px;
+}
+
+.notas-mensais__erro-periodo {
+  flex: 1 0 100%;
+  margin: 0;
+}
+
+.notas-mensais__resultado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-5);
+  min-inline-size: 0;
+}
+
+.notas-mensais__identificacao {
+  padding-block: var(--spacing-2);
+  text-align: center;
+}
+
+.notas-mensais__identificacao h2 {
+  margin-block: var(--spacing-1);
+  font-size: var(--font-size-section-title);
+}
+
+.notas-mensais__orgao,
+.notas-mensais__referencia {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.notas-mensais__referencia {
+  font-weight: var(--font-weight-semibold);
+}
+
+.notas-mensais__resumo,
+.notas-mensais__agricultores {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.notas-mensais__titulo-secao {
+  margin: 0;
+  font-size: var(--font-size-section-title);
+}
+
+.notas-mensais__indicadores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-3);
+}
+
+.notas-mensais__indicadores .indicator-card {
+  padding: var(--spacing-4);
+}
+
+.notas-mensais__indicadores .indicator-card__valor {
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+
+.notas-mensais__secao {
+  min-inline-size: 0;
+}
+
+.notas-mensais__tabela-produtos .table {
+  min-inline-size: 600px;
+}
+
+.notas-mensais__tabela-produtos tfoot th,
+.notas-mensais__tabela-produtos tfoot td,
+.notas-mensais__tabela-itens tfoot th,
+.notas-mensais__tabela-itens tfoot td {
+  border-block-start: 2px solid var(--color-border);
+  font-weight: var(--font-weight-semibold);
+}
+
+.notas-mensais__agricultor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  min-inline-size: 0;
+}
+
+.notas-mensais__agricultor-cabecalho {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-2) var(--spacing-4);
+}
+
+.notas-mensais__nome-agricultor {
+  margin: 0;
+  font-size: var(--font-size-label);
+}
+
+.notas-mensais__identificadores {
+  margin: var(--spacing-1) 0 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.notas-mensais__tabela-itens {
+  min-inline-size: 580px;
+}
+
+.notas-mensais__tabela-itens th,
+.notas-mensais__tabela-itens td {
+  white-space: normal;
+}
+
+.notas-mensais__tabela-itens td:first-child {
+  overflow-wrap: anywhere;
+}
+
+.notas-mensais__vazio {
+  color: var(--color-text-secondary);
+}
+
+.notas-mensais__vazio p {
+  margin: 0;
+}
+
+.notas-mensais__vazio-titulo {
+  margin-block-end: var(--spacing-1) !important;
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.notas-mensais__instrucao,
+.notas-mensais__nota-autorizacao {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+@media (min-width: 1024px) {
+  .notas-mensais__indicadores {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .notas-mensais__campo {
+    flex: 1 1 130px;
+  }
+
+  .notas-mensais__periodo > .btn {
+    flex: 1 1 100%;
+  }
+
+  .notas-mensais__indicadores {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .notas-mensais__agricultor {
+    padding: var(--spacing-4);
+  }
+
+  .notas-mensais__tabela-itens {
+    min-inline-size: 520px;
+  }
+}
+
+@media print {
+  .notas-mensais {
+    display: block;
+    color: #111;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+
+  .notas-mensais__resultado {
+    display: block;
+  }
+
+  .notas-mensais__identificacao,
+  .notas-mensais__resumo,
+  .notas-mensais__secao,
+  .notas-mensais__agricultores,
+  .notas-mensais__nota-autorizacao {
+    margin-block-end: var(--spacing-3);
+  }
+
+  .notas-mensais__agricultores {
+    display: block;
+  }
+
+  .notas-mensais__agricultor {
+    display: block;
+    margin-block-end: var(--spacing-3);
+  }
+
+  .notas-mensais__agricultor-cabecalho {
+    margin-block-end: var(--spacing-3);
+  }
+
+  .notas-mensais__identificacao {
+    padding: 0;
+  }
+
+  .notas-mensais__indicadores {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--spacing-2);
+  }
+
+  .notas-mensais__indicadores .indicator-card {
+    padding: var(--spacing-3);
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  .notas-mensais__indicadores .indicator-card--destaque {
+    border-color: var(--color-border);
+    background-color: var(--color-surface);
+    color: var(--color-text-primary);
+  }
+
+  .notas-mensais__indicadores .indicator-card--destaque .indicator-card__rotulo {
+    color: var(--color-text-secondary);
+  }
+
+  .notas-mensais__secao,
+  .notas-mensais__agricultor {
+    padding: var(--spacing-3);
+    box-shadow: none;
+  }
+
+  .notas-mensais__agricultor-cabecalho,
+  .notas-mensais__titulo-secao,
+  .notas-mensais__secao .card__title {
+    break-after: avoid;
+  }
+
+  .notas-mensais__tabela-produtos .table,
+  .notas-mensais__tabela-itens {
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  .notas-mensais__tabela-produtos .table-wrapper,
+  .notas-mensais__tabela-itens-wrap {
+    overflow: visible;
+  }
+
+  .notas-mensais__tabela-produtos thead,
+  .notas-mensais__tabela-itens thead {
+    display: table-header-group;
+  }
+
+  .notas-mensais__tabela-produtos tr,
+  .notas-mensais__tabela-itens tr {
+    break-inside: avoid;
+  }
+
+  .notas-mensais__orgao,
+  .notas-mensais__referencia,
+  .notas-mensais__identificadores,
+  .notas-mensais__nota-autorizacao {
+    color: #333;
+  }
+}
+
+/* ---------- Entregas: Notas mensais de distribuição ---------- */
+.notas-distribuicao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-5);
+  min-inline-size: 0;
+}
+
+.notas-distribuicao__controles {
+  padding: var(--spacing-4);
+}
+
+.notas-distribuicao__periodo {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--spacing-3);
+}
+
+.notas-distribuicao__campo {
+  flex: 0 1 190px;
+}
+
+.notas-distribuicao__erro-periodo {
+  flex: 1 0 100%;
+  margin: 0;
+}
+
+.notas-distribuicao__resultado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-5);
+  min-inline-size: 0;
+}
+
+.notas-distribuicao__identificacao {
+  padding-block: var(--spacing-2);
+  text-align: center;
+}
+
+.notas-distribuicao__identificacao h2 {
+  margin-block: var(--spacing-1);
+  font-size: var(--font-size-section-title);
+}
+
+.notas-distribuicao__orgao,
+.notas-distribuicao__referencia {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.notas-distribuicao__referencia {
+  font-weight: var(--font-weight-semibold);
+}
+
+.notas-distribuicao__resumo,
+.notas-distribuicao__beneficiarios {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.notas-distribuicao__titulo-secao {
+  margin: 0;
+  font-size: var(--font-size-section-title);
+}
+
+.notas-distribuicao__indicadores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-3);
+}
+
+.notas-distribuicao__indicadores .indicator-card {
+  padding: var(--spacing-4);
+}
+
+.notas-distribuicao__indicadores .indicator-card__valor {
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+
+.notas-distribuicao__secao,
+.notas-distribuicao__beneficiario {
+  min-inline-size: 0;
+}
+
+.notas-distribuicao__tabela-produtos tfoot th,
+.notas-distribuicao__tabela-produtos tfoot td,
+.notas-distribuicao__tabela-itens tfoot th,
+.notas-distribuicao__tabela-itens tfoot td {
+  border-block-start: 2px solid var(--color-border);
+  font-weight: var(--font-weight-semibold);
+}
+
+.notas-distribuicao__beneficiario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.notas-distribuicao__beneficiario-cabecalho {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-2) var(--spacing-4);
+}
+
+.notas-distribuicao__nome-beneficiario {
+  margin: 0;
+  font-size: var(--font-size-label);
+}
+
+.notas-distribuicao__responsavel {
+  margin: var(--spacing-1) 0 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.notas-distribuicao__totais-beneficiario {
+  display: flex;
+  gap: var(--spacing-2);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.notas-distribuicao__tabela-produtos,
+.notas-distribuicao__tabela-itens {
+  min-inline-size: 0;
+}
+
+.notas-distribuicao__tabela-produtos th,
+.notas-distribuicao__tabela-produtos td,
+.notas-distribuicao__tabela-itens th,
+.notas-distribuicao__tabela-itens td {
+  white-space: normal;
+}
+
+.notas-distribuicao__vazio {
+  color: var(--color-text-secondary);
+}
+
+.notas-distribuicao__vazio p {
+  margin: 0;
+}
+
+.notas-distribuicao__vazio-titulo {
+  margin-block-end: var(--spacing-1) !important;
+  color: var(--color-text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.notas-distribuicao__instrucao {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+@media (min-width: 1024px) {
+  .notas-distribuicao__indicadores {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .notas-distribuicao__campo {
+    flex: 1 1 130px;
+  }
+
+  .notas-distribuicao__periodo > .btn {
+    flex: 1 1 100%;
+  }
+
+  .notas-distribuicao__indicadores {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media print {
+  .notas-distribuicao {
+    display: block;
+    color: #111;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+
+  .notas-distribuicao__resultado {
+    display: block;
+  }
+
+  .notas-distribuicao__identificacao,
+  .notas-distribuicao__resumo,
+  .notas-distribuicao__secao,
+  .notas-distribuicao__beneficiarios {
+    margin-block-end: var(--spacing-3);
+  }
+
+  .notas-distribuicao__beneficiarios {
+    display: block;
+  }
+
+  .notas-distribuicao__beneficiario {
+    display: block;
+    margin-block-end: var(--spacing-3);
+  }
+
+  .notas-distribuicao__beneficiario-cabecalho {
+    margin-block-end: var(--spacing-3);
+  }
+
+  .notas-distribuicao__indicadores {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--spacing-2);
+  }
+
+  .notas-distribuicao__indicadores .indicator-card {
+    padding: var(--spacing-3);
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  .notas-distribuicao__indicadores .indicator-card--destaque {
+    border-color: var(--color-border);
+    background-color: var(--color-surface);
+    color: var(--color-text-primary);
+  }
+
+  .notas-distribuicao__indicadores .indicator-card--destaque .indicator-card__rotulo {
+    color: var(--color-text-secondary);
+  }
+
+  .notas-distribuicao__secao,
+  .notas-distribuicao__beneficiario {
+    padding: var(--spacing-3);
+    box-shadow: none;
+  }
+
+  .notas-distribuicao__beneficiario-cabecalho,
+  .notas-distribuicao__titulo-secao,
+  .notas-distribuicao__secao .card__title {
+    break-after: avoid;
+  }
+
+  .notas-distribuicao__tabela-produtos .table,
+  .notas-distribuicao__tabela-itens .table {
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  .notas-distribuicao__tabela-produtos .table-wrapper,
+  .notas-distribuicao__tabela-itens .table-wrapper {
+    overflow: visible;
+  }
+
+  .notas-distribuicao__tabela-produtos thead,
+  .notas-distribuicao__tabela-itens thead {
+    display: table-header-group;
+  }
+
+  .notas-distribuicao__tabela-produtos tr,
+  .notas-distribuicao__tabela-itens tr {
+    break-inside: avoid;
+  }
+
+  .notas-distribuicao__orgao,
+  .notas-distribuicao__referencia,
+  .notas-distribuicao__responsavel {
+    color: #333;
   }
 }

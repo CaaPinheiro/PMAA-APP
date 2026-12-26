@@ -2,6 +2,8 @@
 let SALDO_ATUAL = null;
 
 registrarPagina('saldos', async function () {
+    if (!exigirAdministrador()) return;
+
     conteudo(`
         <div class="page-header">
             <div><h2>🧮 Saldo mensal do agricultor</h2>

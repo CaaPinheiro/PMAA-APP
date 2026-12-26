@@ -10,7 +10,7 @@ registrarPagina('beneficiarios', async function () {
             <table class="tabela">
                 <thead><tr>
                     <th>Entidade</th><th>Responsável</th><th>Telefone</th>
-                    <th>Localidade</th><th>Público atendido</th><th>Refeições</th><th></th>
+                    <th>Bairro/Comunidade</th><th>Público atendido</th><th>Refeições</th><th></th>
                 </tr></thead>
                 <tbody id="tb-beneficiarios"><tr><td colspan="7" class="vazio">Carregando...</td></tr></tbody>
             </table>
@@ -35,7 +35,7 @@ async function carregarBeneficiarios() {
             <td><strong>${escapar(b.nome)}</strong></td>
             <td>${escapar(b.responsavel)}</td>
             <td>${escapar(b.telefone) || '—'}</td>
-            <td>${escapar((b.endereco && b.endereco.localidadeRegiao) || '') || '—'}</td>
+            <td>${escapar((b.endereco && b.endereco.bairroComunidade) || '') || '—'}</td>
             <td title="${escapar(faixas.join(', '))}">${faixas.length ? faixas.length + ' faixa(s)' : '—'}</td>
             <td title="${escapar(refeicoes.join(', '))}">${refeicoes.length ? refeicoes.length + ' tipo(s)' : '—'}</td>
             <td class="acoes">
@@ -66,8 +66,8 @@ function abrirFormBeneficiario(id) {
         <div class="campo"><label>E-mail</label>
             <input type="email" id="f-email" maxlength="120"></div>
         <div class="linha-3">
-            <div class="campo"><label>Localidade / bairro</label>
-                <input type="text" id="f-localidade"></div>
+            <div class="campo"><label>Bairro/Comunidade</label>
+                <input type="text" id="f-bairro"></div>
             <div class="campo"><label>Cidade</label>
                 <input type="text" id="f-cidade" value="Barcarena"></div>
             <div class="campo"><label>UF</label>
@@ -84,7 +84,7 @@ function abrirFormBeneficiario(id) {
             telefone: document.getElementById('f-telefone').value.trim(),
             email: document.getElementById('f-email').value.trim(),
             endereco: {
-                localidadeRegiao: document.getElementById('f-localidade').value.trim(),
+                bairroComunidade: document.getElementById('f-bairro').value.trim(),
                 cidade: document.getElementById('f-cidade').value.trim(),
                 uf: document.getElementById('f-uf').value.trim().toUpperCase()
             },
@@ -106,7 +106,7 @@ function abrirFormBeneficiario(id) {
         document.getElementById('f-telefone').value = b.telefone || '';
         document.getElementById('f-email').value = b.email || '';
         if (b.endereco) {
-            document.getElementById('f-localidade').value = b.endereco.localidadeRegiao || '';
+            document.getElementById('f-bairro').value = b.endereco.bairroComunidade || '';
             document.getElementById('f-cidade').value = b.endereco.cidade || 'Barcarena';
             document.getElementById('f-uf').value = b.endereco.uf || 'PA';
         }
