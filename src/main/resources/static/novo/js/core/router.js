@@ -107,7 +107,7 @@ async function processar() {
   let usuario = null;
 
   if (rota) {
-    usuario = restaurarSessao();
+    usuario = await restaurarSessao();
     const bloqueio = guardarRota(rota, usuario);
 
     if (bloqueio) {

@@ -172,7 +172,9 @@ class BeneficiarioApiCaracterizacaoTest {
     }
 
     private String bearer() {
-        return "Bearer " + jwtService.gerarToken(funcionario.getLogin(), funcionario.getPapel().name(), funcionario.getId());
+        return "Bearer " + jwtService.gerarToken(
+                funcionario.getLogin(), funcionario.getPapel().name(),
+                funcionario.getId(), funcionario.getVersaoSessao());
     }
 
     private String json(Object valor) throws Exception {

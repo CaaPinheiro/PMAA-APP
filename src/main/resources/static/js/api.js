@@ -15,25 +15,33 @@ async function req(metodo, url, corpo, config) {
     }
 
     if (resposta.status === 401) {
-        sair('Sua sessao expirou. Entre novamente.');
-        throw new Error('Sessao expirada');
+        if (!config || config.sessao !== false) {
+            finalizarSessaoExpirada('Sua sessao expirou. Entre novamente.');
+        }
+        const erro = new Error('Sessao expirada');
+        erro.status = 401;
+        throw erro;
     }
     if (resposta.status === 403) {
-        throw new Error('Acesso negado. Esta operação exige perfil de administrador.');
+        const erro = new Error('Acesso negado. Esta operação exige perfil de administrador.');
+        erro.status = 403;
+        throw erro;
     }
     if (resposta.status === 204) return null;
 
     const dados = await resposta.json().catch(() => null);
     if (!resposta.ok) {
-        throw new Error((dados && dados.mensagem) || ('Erro ' + resposta.status));
+        const erro = new Error((dados && dados.mensagem) || ('Erro ' + resposta.status));
+        erro.status = resposta.status;
+        throw erro;
     }
     return dados;
 }
 
 const apiGet    = (url, config) => req('GET', url, undefined, config);
-const apiPost   = (url, corpo) => req('POST', url, corpo);
-const apiPut    = (url, corpo) => req('PUT', url, corpo);
-const apiDelete = (url)        => req('DELETE', url);
+const apiPost   = (url, corpo, config) => req('POST', url, corpo, config);
+const apiPut    = (url, corpo, config) => req('PUT', url, corpo, config);
+const apiDelete = (url, config)        => req('DELETE', url, undefined, config);
 
 /**
  * Percorre todas as páginas de um endpoint paginado e devolve a lista agregada.

@@ -13,9 +13,11 @@
  * contrário. Não há uma segunda função booleana para a mesma regra.
  */
 import { STORAGE_KEYS } from './config.js';
-import { apiPost, reiniciarNotificacaoSessao, request } from './api-client.js';
+import { apiPost, apiGet, reiniciarNotificacaoSessao, request } from './api-client.js';
 import { decodificarToken, tokenExpirado } from './jwt.js';
 import { gravarToken, gravarUsuario, lerToken, lerUsuario, limparSessao } from './session-store.js';
+
+let tokenVerificado = null;
 
 /** @returns {{ id:number, nome:string, cargo?:string, papel:string } | null} */
 export function getCurrentUser() {
@@ -23,37 +25,53 @@ export function getCurrentUser() {
 }
 
 /**
- * Recupera a sessão guardada aplicando a verificação local:
+ * Recupera a sessão guardada e confirma o estado atual no backend:
  *
  * 1. existe token?
  * 2. o token é legível e está dentro da validade (`exp`)?
- * 3. existem dados de usuário consistentes?
+ * 3. `/auth/me` confirma que a conta continua ativa e atualiza seus dados?
  *
- * Em qualquer falha a sessão é limpa. Não consulta o backend — a validação
- * definitiva acontece na primeira requisição autenticada.
+ * Em caso de 401 a sessão local é descartada. Falhas de rede são propagadas,
+ * sem declarar a sessão válida nem destruir as credenciais locais.
  *
  * @returns {{ id:number, nome:string, cargo?:string, papel:string } | null}
  */
-export function restaurarSessao() {
+export async function restaurarSessao() {
   const token = lerToken();
 
   if (!token) {
-    if (lerUsuario()) logout();
+    if (lerUsuario()) logoutLocal();
     return null;
   }
 
   if (tokenExpirado(token)) {
-    logout();
+    logoutLocal();
     return null;
   }
 
-  const usuario = lerUsuario();
-  if (!usuario) {
-    logout();
-    return null;
-  }
+  if (tokenVerificado === token) return lerUsuario();
 
-  return usuario;
+  try {
+    const usuario = await apiGet('/auth/me', { sessao: false });
+    if (!usuario || usuario.id == null || !usuario.papel) {
+      throw new Error('O servidor devolveu dados de usuário inválidos.');
+    }
+    gravarUsuario({
+      id: usuario.id,
+      nome: usuario.nome,
+      cargo: usuario.cargo,
+      papel: usuario.papel
+    });
+    tokenVerificado = token;
+    return lerUsuario();
+  } catch (erro) {
+    if (erro && erro.status === 401) {
+      logoutLocal();
+      registrarAviso('Sua sessão expirou. Entre novamente.');
+      return null;
+    }
+    throw erro;
+  }
 }
 
 /**
@@ -85,12 +103,34 @@ export async function login(usuario, senha) {
     papel: dados.papel
   });
 
+  tokenVerificado = dados.token;
   reiniciarNotificacaoSessao();
   return lerUsuario();
 }
 
-/** Limpa a sessão local. A navegação é responsabilidade do chamador. */
-export function logout() {
+/** Invalida a sessão no servidor antes de remover os dados locais. */
+export async function logout() {
+  if (!lerToken()) {
+    logoutLocal();
+    return true;
+  }
+
+  try {
+    await apiPost('/auth/logout', {}, { sessao: false });
+    logoutLocal();
+    return true;
+  } catch (erro) {
+    if (erro && erro.status === 401) {
+      logoutLocal();
+      return false;
+    }
+    throw erro;
+  }
+}
+
+/** Descarta dados locais após 401, troca de senha ou sessão já revogada. */
+export function logoutLocal() {
+  tokenVerificado = null;
   limparSessao();
 }
 

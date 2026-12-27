@@ -2,6 +2,7 @@ package com.barcarena.integrapmaa.model;
 
 import com.barcarena.integrapmaa.model.enums.Papel;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
@@ -52,6 +53,11 @@ public class Funcionario {
     @Column(nullable = false)
     @Builder.Default
     private boolean ativo = true;
+
+    @JsonIgnore
+    @Column(name = "versao_sessao", nullable = false, columnDefinition = "BIGINT DEFAULT 0")
+    @Builder.Default
+    private long versaoSessao = 0L;
 
     public boolean isAdministrador() {
         return papel == Papel.ADMINISTRADOR;

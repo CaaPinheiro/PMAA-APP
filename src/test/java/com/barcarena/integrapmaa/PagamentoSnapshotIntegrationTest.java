@@ -315,11 +315,13 @@ class PagamentoSnapshotIntegrationTest {
 
     private String bearerAdministrador() {
         return "Bearer " + jwtService.gerarToken(
-                administrador.getLogin(), administrador.getPapel().name(), administrador.getId());
+                administrador.getLogin(), administrador.getPapel().name(),
+                administrador.getId(), administrador.getVersaoSessao());
     }
 
     private String bearerFuncionario() {
         return "Bearer " + jwtService.gerarToken(
-                recebedor.getLogin(), recebedor.getPapel().name(), recebedor.getId());
+                recebedor.getLogin(), recebedor.getPapel().name(),
+                recebedor.getId(), recebedor.getVersaoSessao());
     }
 }

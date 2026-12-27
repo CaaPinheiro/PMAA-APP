@@ -4,6 +4,7 @@ import com.barcarena.integrapmaa.model.Funcionario;
 import com.barcarena.integrapmaa.model.enums.Papel;
 import com.barcarena.integrapmaa.repository.FuncionarioRepository;
 import com.barcarena.integrapmaa.security.JwtService;
+import com.barcarena.integrapmaa.service.FuncionarioService;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
@@ -16,16 +17,20 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.time.Instant;
 import java.util.Date;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -60,6 +65,9 @@ class AutenticacaoIntegrationTest {
 
     @Autowired
     private JwtService jwtService;
+
+    @Autowired
+    private FuncionarioService funcionarioService;
 
     @Value("${jwt.secret}")
     private String segredo;
@@ -104,7 +112,7 @@ class AutenticacaoIntegrationTest {
 
     @Test
     void loginValidoRetornaTokenEDadosDoUsuario() throws Exception {
-        mockMvc.perform(post("/api/auth/login")
+        var resposta = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(corpoLogin(administrador.getLogin(), SENHA)))
                 .andExpect(status().isOk())
@@ -115,6 +123,11 @@ class AutenticacaoIntegrationTest {
                 .andExpect(jsonPath("$.cargo").value("Administrador"))
                 .andExpect(jsonPath("$.papel").value("ADMINISTRADOR"))
                 .andExpect(jsonPath("$.senha").doesNotExist());
+        String respostaJson = resposta.andReturn().getResponse().getContentAsString();
+        var payload = jwtService.validar(com.fasterxml.jackson.databind.json.JsonMapper.builder()
+                .build().readTree(respostaJson).get("token").asText());
+        org.assertj.core.api.Assertions.assertThat(payload.versaoSessao())
+                .isEqualTo(administrador.getVersaoSessao());
     }
 
     @Test
@@ -170,6 +183,20 @@ class AutenticacaoIntegrationTest {
     }
 
     @Test
+    void editarSemAlterarPapelNaoInvalidaSessoes() throws Exception {
+        String tokenAntes = bearer(funcionario);
+        mockMvc.perform(put("/api/funcionarios/" + funcionario.getId())
+                        .header("Authorization", bearer(administrador))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Nome atualizado\",\"cargo\":\"Atendente\","
+                                + "\"papel\":\"FUNCIONARIO\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/auth/me").header("Authorization", tokenAntes))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void tokenExpiradoRetorna401() throws Exception {
         mockMvc.perform(get("/api/auth/me")
                         .header("Authorization", "Bearer " + tokenExpirado(funcionario)))
@@ -182,6 +209,31 @@ class AutenticacaoIntegrationTest {
         mockMvc.perform(get("/api/agricultores")
                         .header("Authorization", bearer(funcionario)))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void incrementosConcorrentesDaVersaoNaoSePerdem() throws Exception {
+        long versaoInicial = funcionario.getVersaoSessao();
+        int quantidade = 6;
+        var inicio = new CountDownLatch(1);
+        var executor = Executors.newFixedThreadPool(quantidade);
+        try {
+            var tarefas = java.util.stream.IntStream.range(0, quantidade)
+                    .mapToObj(ignorado -> executor.submit(() -> {
+                        inicio.await();
+                        funcionarioService.invalidarSessoes(funcionario.getId());
+                        return null;
+                    }))
+                    .toList();
+            inicio.countDown();
+            for (var tarefa : tarefas) tarefa.get();
+        } finally {
+            executor.shutdownNow();
+        }
+
+        org.assertj.core.api.Assertions.assertThat(
+                funcionarioRepository.findById(funcionario.getId()).orElseThrow().getVersaoSessao())
+                .isEqualTo(versaoInicial + quantidade);
     }
 
     @Test
@@ -238,10 +290,10 @@ class AutenticacaoIntegrationTest {
     }
 
     @Test
-    void meDeUsuarioInativoRetorna403() throws Exception {
+    void tokenDeUsuarioInativoRetorna401() throws Exception {
         mockMvc.perform(get("/api/auth/me")
                         .header("Authorization", bearer(inativo)))
-                .andExpect(status().isForbidden())
+                .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.mensagem").isNotEmpty());
     }
 
@@ -261,18 +313,104 @@ class AutenticacaoIntegrationTest {
 
     @Test
     void trocaDeSenhaContinuaFuncionando() throws Exception {
+        String tokenAntigo = bearer(funcionario);
         mockMvc.perform(post("/api/auth/trocar-senha")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .header("Authorization", bearer(funcionario))
+                        .header("Authorization", tokenAntigo)
                         .content("{\"senhaAtual\":\"" + SENHA + "\",\"novaSenha\":\"" + SENHA_NOVA + "\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.mensagem").value("Senha alterada com sucesso"));
 
+        mockMvc.perform(get("/api/auth/me").header("Authorization", tokenAntigo))
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(corpoLogin(funcionario.getLogin(), SENHA_NOVA)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").isNotEmpty());
+    }
+
+    @Test
+    void tokenComVersaoAntigaRetorna401() throws Exception {
+        String tokenAntigo = bearer(funcionario);
+        funcionario.setVersaoSessao(funcionario.getVersaoSessao() + 1);
+        funcionarioRepository.saveAndFlush(funcionario);
+
+        mockMvc.perform(get("/api/auth/me").header("Authorization", tokenAntigo))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void logoutInvalidaTodasAsSessoesDoFuncionario() throws Exception {
+        String primeiroToken = bearer(funcionario);
+        String segundoToken = bearer(funcionario);
+        mockMvc.perform(post("/api/auth/logout").header("Authorization", primeiroToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mensagem").isNotEmpty());
+
+        mockMvc.perform(get("/api/auth/me").header("Authorization", primeiroToken))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/auth/me").header("Authorization", segundoToken))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void redefinicaoAdministrativaInvalidaSessoesAnteriores() throws Exception {
+        String tokenAntigo = bearer(funcionario);
+        mockMvc.perform(put("/api/funcionarios/" + funcionario.getId() + "/senha")
+                        .header("Authorization", bearer(administrador))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"senha\":\"" + SENHA_NOVA + "\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/auth/me").header("Authorization", tokenAntigo))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void alteracaoEfetivaDePerfilInvalidaSessoesAnteriores() throws Exception {
+        String tokenAntigo = bearer(funcionario);
+        mockMvc.perform(put("/api/funcionarios/" + funcionario.getId())
+                        .header("Authorization", bearer(administrador))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Funcionario Teste\",\"cargo\":\"Atendente\","
+                                + "\"papel\":\"ADMINISTRADOR\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/auth/me").header("Authorization", tokenAntigo))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void tokenNaoConservaPapelAdministrativoDoClaim() throws Exception {
+        String tokenPapelAntigo = "Bearer " + jwtService.gerarToken(
+                funcionario.getLogin(),
+                Papel.ADMINISTRADOR.name(),
+                funcionario.getId(),
+                funcionario.getVersaoSessao());
+
+        mockMvc.perform(get("/api/funcionarios").header("Authorization", tokenPapelAntigo))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void desativarEReativarNaoRestauraTokensAntigos() throws Exception {
+        String tokenAntigo = bearer(funcionario);
+        MockHttpServletRequestBuilder alternar = put(
+                "/api/funcionarios/" + funcionario.getId() + "/alternar-ativo")
+                .header("Authorization", bearer(administrador));
+
+        mockMvc.perform(alternar).andExpect(status().isOk());
+        mockMvc.perform(get("/api/auth/me").header("Authorization", tokenAntigo))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(alternar).andExpect(status().isOk());
+        mockMvc.perform(get("/api/auth/me").header("Authorization", tokenAntigo))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(corpoLogin(funcionario.getLogin(), SENHA)))
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -299,7 +437,8 @@ class AutenticacaoIntegrationTest {
     // -------------------------------------------------------------- helpers
 
     private String bearer(Funcionario dono) {
-        return "Bearer " + jwtService.gerarToken(dono.getLogin(), dono.getPapel().name(), dono.getId());
+        return "Bearer " + jwtService.gerarToken(
+                dono.getLogin(), dono.getPapel().name(), dono.getId(), dono.getVersaoSessao());
     }
 
     private String corpoLogin(String login, String senha) {

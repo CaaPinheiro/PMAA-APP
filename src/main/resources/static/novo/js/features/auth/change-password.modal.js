@@ -1,7 +1,8 @@
 import { el } from '../../shared/utils/dom.js';
 import { abrirModal } from '../../shared/components/modal.js';
 import { mostrarToast } from '../../shared/components/toast.js';
-import { changePassword } from '../../core/auth.js';
+import { changePassword, logoutLocal, registrarAviso } from '../../core/auth.js';
+import { navegar } from '../../core/router.js';
 
 const TAMANHO_MINIMO = 6;
 
@@ -65,8 +66,10 @@ export function abrirTrocaDeSenha() {
 
     try {
       await changePassword(atual.input.value, nova.input.value);
+      logoutLocal();
+      registrarAviso('Senha alterada. Entre novamente com sua nova senha.');
       contexto.fechar();
-      mostrarToast('Senha alterada com sucesso.');
+      await navegar('/login', { substituir: true });
     } catch (erro) {
       contexto.definirProcessando(false);
       contexto.mostrarErro(

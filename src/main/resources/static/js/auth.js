@@ -53,11 +53,32 @@ async function fazerLogin(evento) {
     }
 }
 
-function sair(mensagem) {
+function limparSessaoLocal(mensagem, recarregar) {
     localStorage.removeItem('integrapmaa_token');
     localStorage.removeItem('integrapmaa_usuario');
     if (mensagem) sessionStorage.setItem('integrapmaa_aviso', mensagem);
-    location.reload();
+    if (recarregar) location.reload();
+}
+
+function finalizarSessaoExpirada(mensagem) {
+    limparSessaoLocal(mensagem, true);
+}
+
+async function sair(mensagem) {
+    const token = localStorage.getItem('integrapmaa_token');
+    if (token) {
+        try {
+            await apiPost('/api/auth/logout', {}, { sessao: false });
+        } catch (erro) {
+            if (erro && erro.status === 401) {
+                limparSessaoLocal(mensagem || 'Sua sessao expirou. Entre novamente.', true);
+                return;
+            }
+            toast('Nao foi possivel encerrar a sessao no servidor. Verifique a conexao e tente novamente.', 'erro');
+            return;
+        }
+    }
+    limparSessaoLocal(mensagem, true);
 }
 
 function mostrarApp() {
@@ -92,11 +113,11 @@ function abrirTrocaSenha() {
             novaSenha: nova
         });
         fecharModal();
-        toast('Senha alterada com sucesso.', 'sucesso');
+        limparSessaoLocal('Senha alterada. Entre novamente com sua nova senha.', true);
     });
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
     const aviso = sessionStorage.getItem('integrapmaa_aviso');
     if (aviso) {
         sessionStorage.removeItem('integrapmaa_aviso');
@@ -104,5 +125,24 @@ document.addEventListener('DOMContentLoaded', () => {
         div.textContent = aviso;
         div.style.display = 'block';
     }
-    if (localStorage.getItem('integrapmaa_token')) mostrarApp();
+    if (localStorage.getItem('integrapmaa_token')) {
+        try {
+            const usuario = await apiGet('/api/auth/me', { sessao: false });
+            localStorage.setItem('integrapmaa_usuario', JSON.stringify({
+                id: usuario.id, nome: usuario.nome, cargo: usuario.cargo, papel: usuario.papel
+            }));
+            mostrarApp();
+        } catch (erro) {
+            if (erro && erro.status === 401) {
+                limparSessaoLocal('Sua sessao expirou. Entre novamente.', false);
+                const div = document.getElementById('login-erro');
+                div.textContent = 'Sua sessao expirou. Entre novamente.';
+                div.style.display = 'block';
+            } else {
+                const div = document.getElementById('login-erro');
+                div.textContent = 'Nao foi possivel confirmar sua sessao no servidor.';
+                div.style.display = 'block';
+            }
+        }
+    }
 });

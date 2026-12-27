@@ -24,11 +24,12 @@ public class JwtService {
         return Keys.hmacShaKeyFor(secret.getBytes());
     }
 
-    public String gerarToken(String login, String papel, Long id) {
+    public String gerarToken(String login, String papel, Long id, long versaoSessao) {
         return Jwts.builder()
                 .setSubject(login)
                 .claim("papel", papel)
                 .claim("id", id)
+                .claim("versaoSessao", versaoSessao)
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + expiration))
                 .signWith(chave(), SignatureAlgorithm.HS256)
@@ -36,7 +37,7 @@ public class JwtService {
     }
 
     /** Dados confiaveis extraidos de um token com assinatura e validade conferidas. */
-    public record TokenPayload(String login, String papel, Long id) {}
+    public record TokenPayload(String login, String papel, Long id, Long versaoSessao) {}
 
     /**
      * Valida assinatura e expiracao e devolve os claims usados na autenticacao
@@ -47,10 +48,12 @@ public class JwtService {
         try {
             Claims claims = claims(token);
             Object id = claims.get("id");
+            Object versaoSessao = claims.get("versaoSessao");
             return new TokenPayload(
                     claims.getSubject(),
                     claims.get("papel", String.class),
-                    id instanceof Number numero ? numero.longValue() : null);
+                    id instanceof Number numero ? numero.longValue() : null,
+                    versaoSessao instanceof Number numero ? numero.longValue() : null);
         } catch (JwtException | IllegalArgumentException e) {
             return null;
         }

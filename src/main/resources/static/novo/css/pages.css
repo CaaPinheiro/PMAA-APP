@@ -456,6 +456,171 @@
 }
 
 /* ---------- Recebimentos: Notas mensais ---------- */
+.saldos,
+.saldos__resultado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-5);
+  min-inline-size: 0;
+}
+
+.saldos__controles {
+  padding: var(--spacing-4);
+}
+
+.saldos__resultado {
+  gap: var(--spacing-4);
+}
+
+.saldos__identificacao {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-1);
+  text-align: center;
+}
+
+.saldos__identificacao h2 {
+  margin: 0;
+  font-size: var(--font-size-section-title);
+}
+
+.saldos__orgao,
+.saldos__identificadores,
+.saldos__referencia,
+.saldos__nota {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.saldos__referencia {
+  font-weight: var(--font-weight-semibold);
+}
+
+.saldos__indicadores {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-3);
+}
+
+.saldos__indicadores .indicator-card {
+  padding: var(--spacing-4);
+}
+
+.saldos__indicadores .indicator-card__valor {
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+
+.saldos__secao {
+  min-inline-size: 0;
+}
+
+.saldos__secao .table {
+  min-inline-size: 680px;
+}
+
+.saldos__secao tfoot th,
+.saldos__secao tfoot td {
+  border-block-start: 2px solid var(--color-border);
+  font-weight: var(--font-weight-semibold);
+}
+
+.saldos__nota {
+  text-align: center;
+}
+
+@media (max-width: 720px) {
+  .saldos__indicadores {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .saldos__secao .table {
+    min-inline-size: 680px;
+  }
+}
+
+.pagamentos,
+.pagamentos-detalhe {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-5);
+  min-inline-size: 0;
+}
+
+.pagamentos__controles {
+  padding: var(--spacing-4);
+}
+
+.pagamentos__lista {
+  min-inline-size: 0;
+}
+
+.pagamentos__nota,
+.pagamentos-detalhe__nota {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  text-align: center;
+}
+
+.pagamentos-detalhe__grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-4) var(--spacing-5);
+  margin: 0;
+}
+
+.pagamentos-detalhe__item {
+  min-inline-size: 0;
+}
+
+.pagamentos-detalhe__rotulo {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+}
+
+.pagamentos-detalhe__valor {
+  margin: var(--spacing-1) 0 0;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-content);
+}
+
+.pagamentos-detalhe__indicadores {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-3);
+}
+
+.pagamentos-detalhe__indicadores .indicator-card {
+  padding: var(--spacing-4);
+}
+
+.pagamentos-detalhe__indicadores .indicator-card__valor {
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+
+.pagamentos-detalhe__secao .table {
+  min-inline-size: 680px;
+}
+
+.pagamentos-detalhe__secao tfoot th,
+.pagamentos-detalhe__secao tfoot td {
+  border-block-start: 2px solid var(--color-border);
+  font-weight: var(--font-weight-semibold);
+}
+
+@media (max-width: 720px) {
+  .pagamentos-detalhe__grade,
+  .pagamentos-detalhe__indicadores {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .notas-mensais {
   display: flex;
   flex-direction: column;

@@ -2,13 +2,13 @@ import { el } from '../shared/utils/dom.js';
 import { urlPara } from '../core/router.js';
 import { APP_BASE } from '../core/config.js';
 import { getCurrentUser } from '../core/auth.js';
-import { hasRole } from '../core/permissions.js';
+import { hasRole, ROLES } from '../core/permissions.js';
 import { icone } from './icons.js';
 import { criarMenuUsuario } from './user-menu.js';
 
 /**
  * Navegação do escopo inicial. Módulos fora do escopo (Pagamentos, Relatórios,
- * Funcionários, Saldo do agricultor, Perfil, Configurações) permanecem no
+ * Perfil, Configurações) permanecem no
  * frontend legado e não são exibidos aqui.
  *
  * Estrutura e comportamento seguem a sidebar do Angular aprovado como
@@ -38,6 +38,27 @@ const NAVEGACAO_CADASTRO = [
   { rotulo: 'Agricultores', caminho: '/agricultores', icone: 'agricultores' },
   { rotulo: 'Produtos', caminho: '/produtos', icone: 'produtos' },
   { rotulo: 'Beneficiários', caminho: '/beneficiarios', icone: 'beneficiarios' }
+];
+
+const NAVEGACAO_ADMINISTRACAO = [
+  {
+    rotulo: 'Saldo',
+    caminho: '/saldos',
+    icone: 'dashboard',
+    papeis: [ROLES.ADMINISTRADOR]
+  },
+  {
+    rotulo: 'Pagamentos',
+    caminho: '/pagamentos',
+    icone: 'pagamentos',
+    papeis: [ROLES.ADMINISTRADOR]
+  },
+  {
+    rotulo: 'Funcionários',
+    caminho: '/funcionarios',
+    icone: 'agricultores',
+    papeis: [ROLES.ADMINISTRADOR]
+  }
 ];
 
 /**
@@ -169,6 +190,32 @@ export function criarSidebar({ aoSair, aoAlterarSenha, aoAlternarRecolhimento })
       listaCadastro
     ])
   );
+
+  const itensAdministracao = NAVEGACAO_ADMINISTRACAO.filter(permitido);
+  if (itensAdministracao.length > 0) {
+    const tituloAdministracaoId = 'sidebar-grupo-administracao';
+    const listaAdministracao = el(
+      'ul',
+      { class: 'sidebar__list' },
+      itensAdministracao.map((item) => {
+        const link = criarLink(item);
+        linksAtivos.push({ caminho: item.caminho, elemento: link });
+        return el('li', {}, link);
+      })
+    );
+
+    nav.appendChild(el('hr', { class: 'sidebar__divider' }));
+    nav.appendChild(
+      el('section', { 'aria-labelledby': tituloAdministracaoId }, [
+        el('h2', {
+          class: 'sidebar__group-title',
+          id: tituloAdministracaoId,
+          text: 'Administração'
+        }),
+        listaAdministracao
+      ])
+    );
+  }
 
   const botaoRecolher = el('button', {
     type: 'button',

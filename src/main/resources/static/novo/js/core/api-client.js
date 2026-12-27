@@ -1,5 +1,4 @@
 import { API_BASE, MENSAGENS } from './config.js';
-import { tokenExpirado } from './jwt.js';
 import { lerToken } from './session-store.js';
 
 /** Erro normalizado de uma chamada à API. */
@@ -13,9 +12,8 @@ export class ApiError extends Error {
 }
 
 /**
- * Handler executado quando a API rejeita a sessão (401, ou 403 com token local
- * já vencido). Registrado por `app.js` para evitar dependência circular entre o
- * cliente HTTP e a sessão.
+ * Handler executado quando a API rejeita a sessão (401). Registrado por
+ * `app.js` para evitar dependência circular entre o cliente HTTP e a sessão.
  */
 let aoExpirarSessao = null;
 
@@ -86,16 +84,8 @@ export async function request(metodo, caminho, opcoes = {}) {
     );
   }
 
-  // 403: usuário identificado sem permissão para a operação. O backend atual
-  // não possui ponto de entrada 401, então requisições sem autenticação válida
-  // também chegam como 403; nesse caso o token local já está vencido (ou é
-  // ilegível) e a sessão precisa ser encerrada. Fora disso, apenas informamos.
+  // 403: usuário autenticado sem a permissão exigida.
   if (resposta.status === 403 && sessao) {
-    if (token && tokenExpirado(token)) {
-      notificarSessaoExpirada();
-      throw new ApiError(MENSAGENS.sessaoExpirada, 403, dados);
-    }
-
     throw new ApiError(
       (dados && dados.mensagem) || MENSAGENS.acessoNegado,
       403,

@@ -482,7 +482,8 @@ class DashboardResumoIntegrationTest {
 
     private String autorizacao() {
         return "Bearer " + jwtService.gerarToken(
-                administrador.getLogin(), administrador.getPapel().name(), administrador.getId());
+                administrador.getLogin(), administrador.getPapel().name(),
+                administrador.getId(), administrador.getVersaoSessao());
     }
 
     private Produto criarProduto(String nome, BigDecimal precoKg) {

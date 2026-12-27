@@ -231,7 +231,8 @@ class EntregaCestaApiCaracterizacaoTest {
 
     private String bearer() {
         return "Bearer " + jwtService.gerarToken(
-                funcionario.getLogin(), funcionario.getPapel().name(), funcionario.getId());
+                funcionario.getLogin(), funcionario.getPapel().name(),
+                funcionario.getId(), funcionario.getVersaoSessao());
     }
 
     private String json(Object valor) throws Exception {

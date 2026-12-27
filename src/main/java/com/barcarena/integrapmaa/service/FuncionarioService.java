@@ -9,6 +9,7 @@ import com.barcarena.integrapmaa.repository.FuncionarioRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -67,9 +68,9 @@ public class FuncionarioService {
     }
 
     /** Edita os dados e o nivel de acesso de um funcionario existente. */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Funcionario editar(Long id, String nome, String cargo, Papel papel, Long idSolicitante) {
-        Funcionario funcionario = buscarPorId(id);
+        Funcionario funcionario = buscarParaAtualizacao(id);
 
         if (papel != null && papel != funcionario.getPapel()) {
             if (funcionario.getId().equals(idSolicitante)) {
@@ -78,6 +79,7 @@ public class FuncionarioService {
             }
             garantirQueRestaAdministrador(funcionario, papel);
             funcionario.setPapel(papel);
+            incrementarVersaoSessao(funcionario);
         }
 
         funcionario.setNome(nome);
@@ -86,9 +88,9 @@ public class FuncionarioService {
     }
 
     /** Remove ou restaura o acesso (exclusao logica). */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Funcionario alternarAtivo(Long id, Long idSolicitante) {
-        Funcionario funcionario = buscarPorId(id);
+        Funcionario funcionario = buscarParaAtualizacao(id);
 
         if (funcionario.getId().equals(idSolicitante)) {
             throw new RegraNegocioException("Voce nao pode desativar o proprio usuario");
@@ -98,14 +100,40 @@ public class FuncionarioService {
         }
 
         funcionario.setAtivo(!funcionario.isAtivo());
+        if (!funcionario.isAtivo()) {
+            incrementarVersaoSessao(funcionario);
+        }
         return repository.save(funcionario);
     }
 
     @Transactional
     public void redefinirSenha(Long id, String novaSenha) {
         validarSenha(novaSenha);
-        Funcionario funcionario = buscarPorId(id);
+        Funcionario funcionario = buscarParaAtualizacao(id);
         funcionario.setSenha(passwordEncoder.encode(novaSenha));
+        incrementarVersaoSessao(funcionario);
+        repository.save(funcionario);
+    }
+
+    @Transactional
+    public void trocarSenha(Long id, String senhaAtual, String novaSenha) {
+        Funcionario funcionario = repository.findByIdForUpdate(id)
+                .orElseThrow(() -> new RegraNegocioException("Sessao invalida"));
+
+        if (!passwordEncoder.matches(senhaAtual, funcionario.getSenha())) {
+            throw new RegraNegocioException("Senha atual incorreta");
+        }
+        validarSenha(novaSenha);
+
+        funcionario.setSenha(passwordEncoder.encode(novaSenha));
+        incrementarVersaoSessao(funcionario);
+        repository.save(funcionario);
+    }
+
+    @Transactional
+    public void invalidarSessoes(Long id) {
+        Funcionario funcionario = buscarParaAtualizacao(id);
+        incrementarVersaoSessao(funcionario);
         repository.save(funcionario);
     }
 
@@ -116,15 +144,28 @@ public class FuncionarioService {
         }
     }
 
+    private Funcionario buscarParaAtualizacao(Long id) {
+        return repository.findByIdForUpdate(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Funcionario nao encontrado: " + id));
+    }
+
+    private void incrementarVersaoSessao(Funcionario funcionario) {
+        funcionario.setVersaoSessao(Math.incrementExact(funcionario.getVersaoSessao()));
+    }
+
     /**
      * Impede que a ultima conta de administrador ativa seja rebaixada ou
      * desativada, o que deixaria o sistema sem quem administre o acesso.
      */
     private void garantirQueRestaAdministrador(Funcionario alvo, Papel novoPapel) {
-        boolean perdeAdmin = alvo.isAdministrador()
+        boolean perdeAdmin = alvo.isAtivo()
+                && alvo.isAdministrador()
                 && (novoPapel == null || novoPapel != Papel.ADMINISTRADOR);
         if (!perdeAdmin) return;
 
+        repository.lockAdminAccountChanges()
+                .orElseThrow(() -> new IllegalStateException(
+                        "Nao foi possivel obter o bloqueio das alteracoes administrativas"));
         long administradoresAtivos = repository.countByPapelAndAtivoTrue(Papel.ADMINISTRADOR);
         if (administradoresAtivos <= 1) {
             throw new RegraNegocioException(

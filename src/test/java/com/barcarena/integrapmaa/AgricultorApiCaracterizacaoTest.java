@@ -189,7 +189,8 @@ class AgricultorApiCaracterizacaoTest {
     }
 
     private String bearer(Funcionario dono) {
-        return "Bearer " + jwtService.gerarToken(dono.getLogin(), dono.getPapel().name(), dono.getId());
+        return "Bearer " + jwtService.gerarToken(
+                dono.getLogin(), dono.getPapel().name(), dono.getId(), dono.getVersaoSessao());
     }
 
     @Nested

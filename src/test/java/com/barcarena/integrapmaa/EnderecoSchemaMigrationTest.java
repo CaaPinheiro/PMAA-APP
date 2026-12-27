@@ -1,9 +1,10 @@
 package com.barcarena.integrapmaa;
 
-import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 
 import javax.sql.DataSource;
 
@@ -62,16 +63,12 @@ class EnderecoSchemaMigrationTest {
     }
 
     @Test
-    void migracaoRodaEmBancoNovoSemTabelas() {
+    void scriptDeCompatibilidadeRodaEmBancoNovoSemTabelas() {
         JdbcTemplate jdbc = novoBanco("endereco-migration-vazio");
 
-        Flyway flyway = migrar(jdbc.getDataSource());
-
-        assertThat(flyway.info().applied())
-                .anySatisfy(info -> {
-                    assertThat(info.getVersion().getVersion()).isEqualTo("1");
-                    assertThat(info.getState().isApplied()).isTrue();
-                });
+        migrar(jdbc.getDataSource());
+        assertThat(colunaExiste(jdbc, "agricultores", "localidade_regiao")).isFalse();
+        assertThat(colunaExiste(jdbc, "beneficiarios", "localidade_regiao")).isFalse();
     }
 
     private JdbcTemplate novoBanco(String nome) {
@@ -80,15 +77,10 @@ class EnderecoSchemaMigrationTest {
         return new JdbcTemplate(dataSource);
     }
 
-    private Flyway migrar(DataSource dataSource) {
-        Flyway flyway = Flyway.configure()
-                .dataSource(dataSource)
-                .locations("classpath:db/migration")
-                .baselineOnMigrate(true)
-                .baselineVersion("0")
-                .load();
-        flyway.migrate();
-        return flyway;
+    private void migrar(DataSource dataSource) {
+        new ResourceDatabasePopulator(new ClassPathResource(
+                "db/migration/V1__remover_localidade_regiao_enderecos.sql"))
+                .execute(dataSource);
     }
 
     private boolean colunaExiste(JdbcTemplate jdbc, String tabela, String coluna) {
