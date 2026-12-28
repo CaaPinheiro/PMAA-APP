@@ -7,6 +7,7 @@ import { criarListState } from '../../shared/components/list-state.js';
 import { criarSearchField } from '../../shared/components/search-field.js';
 import { mostrarToast } from '../../shared/components/toast.js';
 import { textoOuTraco } from '../../shared/utils/formatters.js';
+import { normalizarTexto } from '../../shared/utils/texto.js';
 import { getCurrentUser } from '../../core/auth.js';
 import { ROLE_LABELS } from '../../core/permissions.js';
 import { abrirFormularioFuncionario } from './funcionarios.form.js';
@@ -140,9 +141,9 @@ export function renderizarFuncionarios() {
   function atualizarTabela() {
     if (!estado.carregados) return;
 
-    const termos = normalizar(estado.busca).split(/\s+/).filter(Boolean);
+    const termos = normalizarTexto(estado.busca).split(/\s+/).filter(Boolean);
     const funcionarios = estado.funcionarios.filter((funcionario) => {
-      const campos = [funcionario.nome, funcionario.cargo, funcionario.login].map(normalizar);
+      const campos = [funcionario.nome, funcionario.cargo, funcionario.login].map(normalizarTexto);
       return termos.every((termo) => campos.some((campo) => campo.includes(termo)));
     });
 
@@ -216,11 +217,4 @@ export function renderizarFuncionarios() {
     mostrarToast(ativar ? 'Funcionário ativado.' : 'Funcionário desativado; as sessões existentes foram invalidadas.');
     await carregar();
   }
-}
-
-function normalizar(valor) {
-  return String(valor ?? '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLocaleLowerCase('pt-BR');
 }

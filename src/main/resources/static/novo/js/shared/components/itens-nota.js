@@ -8,8 +8,9 @@ import { criarListState } from './list-state.js';
  * Tabela de itens de uma nota (recebimento ou entrega).
  *
  * A soma de quantidades é a soma das quantidades de todos os produtos — não é
- * contagem de linhas nem de produtos distintos. Os valores chegam calculados
- * pelo backend; o componente apenas exibe e soma o que recebeu.
+ * contagem de linhas nem de produtos distintos. Valores derivados podem ser
+ * calculados pela feature e fornecidos ao componente; sem totais explícitos,
+ * ele soma os subtotais recebidos.
  *
  * @typedef {{
  *   produto: string,
@@ -25,6 +26,10 @@ import { criarListState } from './list-state.js';
  *   unidadePadrao?: string,
  *   rotuloTotal?: string,
  *   rotuloQuantidade?: string,
+ *   totalQuantidade?: number|null,
+ *   totalValor?: number|null,
+ *   totalQuantidadeFormatado?: string|null,
+ *   totalValorFormatado?: string|null,
  *   mensagemVazio?: string,
  *   aoRemover?: ((item: ItemNota, indice: number) => void)|null
  * }} opcoes
@@ -35,6 +40,10 @@ export function criarItensNota({
   unidadePadrao = 'kg',
   rotuloTotal = 'Total',
   rotuloQuantidade = 'Quantidade',
+  totalQuantidade = null,
+  totalValor = null,
+  totalQuantidadeFormatado = null,
+  totalValorFormatado = null,
   mensagemVazio = 'Nenhum item adicionado.',
   aoRemover = null
 }) {
@@ -65,10 +74,10 @@ export function criarItensNota({
         el('td', { text: item.produto || '—' }),
         el('td', {
           class: 'is-numeric',
-          text: formatarQuantidade(item.quantidade, { unidade: item.unidade || unidadePadrao })
+          text: item.quantidadeFormatada ?? formatarQuantidade(item.quantidade, { unidade: item.unidade || unidadePadrao })
         }),
-        exibirValores ? el('td', { class: 'is-numeric', text: formatarBRL(item.valorUnitario) }) : null,
-        exibirValores ? el('td', { class: 'is-numeric', text: formatarBRL(subtotal) }) : null,
+        exibirValores ? el('td', { class: 'is-numeric', text: item.valorUnitarioFormatado ?? formatarBRL(item.valorUnitario) }) : null,
+        exibirValores ? el('td', { class: 'is-numeric', text: item.subtotalFormatado ?? formatarBRL(subtotal) }) : null,
         aoRemover
           ? el('td', { class: 'is-actions' }, [
               el('button', {
@@ -84,15 +93,21 @@ export function criarItensNota({
       corpo.appendChild(linha);
     });
 
-    const totalQuantidade = atuais.reduce((total, item) => total + (paraNumero(item.quantidade) ?? 0), 0);
-    const totalValor = atuais.reduce((total, item) => total + (paraNumero(item.subtotal ?? calcularSubtotal(item)) ?? 0), 0);
+    const quantidadeTotal = totalQuantidade ?? atuais.reduce(
+      (total, item) => total + (paraNumero(item.quantidade) ?? 0),
+      0
+    );
+    const valorTotal = totalValor ?? atuais.reduce(
+      (total, item) => total + (paraNumero(item.subtotal ?? calcularSubtotal(item)) ?? 0),
+      0
+    );
 
     const rodape = el('tfoot', {}, [
       el('tr', { class: 'itens-nota__total' }, [
         el('th', { scope: 'row', text: rotuloTotal }),
-        el('td', { class: 'is-numeric', text: formatarQuantidade(totalQuantidade, { unidade: unidadePadrao }) }),
+        el('td', { class: 'is-numeric', text: totalQuantidadeFormatado ?? formatarQuantidade(quantidadeTotal, { unidade: unidadePadrao }) }),
         exibirValores ? el('td', {}) : null,
-        exibirValores ? el('td', { class: 'is-numeric', text: formatarBRL(totalValor) }) : null,
+        exibirValores ? el('td', { class: 'is-numeric', text: totalValorFormatado ?? formatarBRL(valorTotal) }) : null,
         aoRemover ? el('td', {}) : null
       ])
     ]);

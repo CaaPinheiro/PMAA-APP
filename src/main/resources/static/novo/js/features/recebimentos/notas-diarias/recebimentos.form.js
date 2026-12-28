@@ -5,11 +5,12 @@ import { formatarDocumento } from '../../../shared/utils/formatters.js';
 import { paraISO } from '../../../shared/utils/dates.js';
 import { criarEditorItens } from './recebimentos.itens.js';
 import { criarRecebimento } from './recebimentos.service.js';
+import { mensagemDapVencida } from './recebimentos.dap.js';
 
 export function abrirFormularioRecebimento({
   agricultores = [],
   produtos = [],
-  funcionarios = [],
+  usuario = null,
   aoSalvo = null
 } = {}) {
   const agricultor = select({
@@ -31,20 +32,20 @@ export function abrirFormularioRecebimento({
     value: paraISO(new Date())
   });
 
-  const responsavel = select({
-    id: 'nota-responsavel',
-    rotulo: 'Recebido por',
-    placeholder: funcionarios.length ? 'Selecione o funcionário...' : 'Nenhum funcionário ativo',
-    opcoes: funcionarios.map((item) => ({
-      valor: String(item.id),
-      rotulo: item.cargo ? `${item.nome} — ${item.cargo}` : item.nome
-    })),
-    required: true
-  });
-
   const cpf = campoLeitura('nota-cpf');
   const uf = campoLeitura('nota-uf');
   const municipio = campoLeitura('nota-municipio');
+  const avisoDap = el('p', {
+    class: 'alert alert--warning recebimentos-form__aviso-dap',
+    role: 'status',
+    hidden: true
+  });
+  const responsavelInfo = el('p', {
+    class: 'field__hint',
+    text: usuario && usuario.nome
+      ? `O recebimento será registrado na sessão de ${usuario.nome}.`
+      : 'O recebimento será associado ao usuário autenticado.'
+  });
 
   const editor = criarEditorItens({ produtos });
 
@@ -55,15 +56,19 @@ export function abrirFormularioRecebimento({
       titulo: 'Dados do recebimento',
       icone: 'recebimentos',
       conteudo: [
-        el('div', { class: 'recebimentos-form__grade recebimentos-form__grade--tres' }, [
+        el('div', { class: 'recebimentos-form__grade' }, [
           campo('Agricultor *', agricultor),
-          campo('Data do recebimento *', data),
-          campo('Recebido por *', responsavel)
+          campo('Data do recebimento *', data)
         ]),
+        avisoDap,
         el('div', { class: 'recebimentos-form__grade recebimentos-form__grade--tres' }, [
           campo('CPF', cpf),
           campo('UF', uf),
           campo('Município', municipio)
+        ]),
+        el('div', { class: 'field' }, [
+          el('span', { class: 'field__label', text: 'Recebido por' }),
+          responsavelInfo
         ])
       ]
     }),
@@ -104,7 +109,6 @@ export function abrirFormularioRecebimento({
             const criado = await criarRecebimento({
               agricultor: { id: Number(agricultor.value) },
               dataEntrega: data.value,
-              registradoPor: { id: Number(responsavel.value) },
               itens: editor.obterItens().map((item) => ({
                 produto: { id: item.produtoId },
                 quantidadeKg: item.quantidadeKg
@@ -126,7 +130,6 @@ export function abrirFormularioRecebimento({
   function validar() {
     if (!agricultor.value) return 'Selecione o agricultor.';
     if (!data.value) return 'Informe a data do recebimento.';
-    if (!responsavel.value) return 'Selecione o responsável pelo recebimento.';
     return editor.validar();
   }
 
@@ -135,6 +138,9 @@ export function abrirFormularioRecebimento({
     cpf.value = selecionado ? formatarDocumento(selecionado.cpf) : '';
     uf.value = selecionado && selecionado.endereco ? selecionado.endereco.uf || '' : '';
     municipio.value = selecionado && selecionado.endereco ? selecionado.endereco.cidade || '' : '';
+    const aviso = mensagemDapVencida(selecionado);
+    avisoDap.textContent = aviso || '';
+    avisoDap.hidden = !aviso;
   }
 }
 

@@ -1,6 +1,8 @@
 package com.barcarena.integrapmaa.controller;
 
-import com.barcarena.integrapmaa.model.Beneficiario;
+import com.barcarena.integrapmaa.dto.BeneficiarioAtualizacaoDTO;
+import com.barcarena.integrapmaa.dto.BeneficiarioCriacaoDTO;
+import com.barcarena.integrapmaa.dto.BeneficiarioRespostaDTO;
 import com.barcarena.integrapmaa.service.BeneficiarioService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -19,23 +21,23 @@ public class BeneficiarioController {
     private final BeneficiarioService service;
 
     @GetMapping
-    public List<Beneficiario> listar() {
-        return service.listarAtivos();
+    public List<BeneficiarioRespostaDTO> listar() {
+        return service.listarAtivosDTO();
     }
 
     @GetMapping("/{id}")
-    public Beneficiario buscar(@PathVariable Long id) {
-        return service.buscarPorId(id);
+    public BeneficiarioRespostaDTO buscar(@PathVariable Long id) {
+        return service.buscarPorIdDTO(id);
     }
 
     @PostMapping
-    public ResponseEntity<Beneficiario> cadastrar(@Valid @RequestBody Beneficiario beneficiario) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.cadastrar(beneficiario));
+    public ResponseEntity<BeneficiarioRespostaDTO> cadastrar(@Valid @RequestBody BeneficiarioCriacaoDTO dto) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.cadastrarDTO(dto));
     }
 
     @PutMapping("/{id}")
-    public Beneficiario editar(@PathVariable Long id, @Valid @RequestBody Beneficiario beneficiario) {
-        return service.editar(id, beneficiario);
+    public BeneficiarioRespostaDTO editar(@PathVariable Long id, @Valid @RequestBody BeneficiarioAtualizacaoDTO dto) {
+        return service.editarDTO(id, dto);
     }
 
     @DeleteMapping("/{id}")

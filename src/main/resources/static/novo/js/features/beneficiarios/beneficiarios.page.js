@@ -7,6 +7,7 @@ import { criarListState } from '../../shared/components/list-state.js';
 import { criarSearchField } from '../../shared/components/search-field.js';
 import { mostrarToast } from '../../shared/components/toast.js';
 import { formatarTelefone, textoOuTraco } from '../../shared/utils/formatters.js';
+import { normalizarTexto } from '../../shared/utils/texto.js';
 import { FAIXAS_ETARIAS, TIPOS_REFEICAO } from './beneficiarios.constants.js';
 import { desativarBeneficiario, listarBeneficiarios } from './beneficiarios.service.js';
 import { abrirFormularioBeneficiario } from './beneficiarios.form.js';
@@ -129,12 +130,12 @@ export function renderizarBeneficiarios() {
   function atualizarTabela() {
     if (!estado.carregados) return;
 
-    const termos = normalizar(estado.busca).split(/\s+/).filter(Boolean);
+    const termos = normalizarTexto(estado.busca).split(/\s+/).filter(Boolean);
     const beneficiarios = estado.beneficiarios.filter((beneficiario) => {
       const campos = [
         beneficiario.nome,
         beneficiario.responsavel
-      ].map(normalizar);
+      ].map(normalizarTexto);
 
       return termos.every((termo) =>
         campos.some((valor) =>
@@ -204,11 +205,4 @@ export function renderizarBeneficiarios() {
 function formatarEnum(valores, rotulos) {
   if (!Array.isArray(valores) || valores.length === 0) return '—';
   return valores.map((valor) => rotulos.get(valor) || String(valor)).join(', ');
-}
-
-function normalizar(valor) {
-  return String(valor ?? '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLocaleLowerCase('pt-BR');
 }

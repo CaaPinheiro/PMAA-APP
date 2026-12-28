@@ -1,8 +1,10 @@
 package com.barcarena.integrapmaa.service;
 
+import com.barcarena.integrapmaa.dto.FuncionarioRespostaDTO;
 import com.barcarena.integrapmaa.dto.FuncionarioResumoDTO;
 import com.barcarena.integrapmaa.exception.RecursoNaoEncontradoException;
 import com.barcarena.integrapmaa.exception.RegraNegocioException;
+import com.barcarena.integrapmaa.mapper.FuncionarioMapper;
 import com.barcarena.integrapmaa.model.Funcionario;
 import com.barcarena.integrapmaa.model.enums.Papel;
 import com.barcarena.integrapmaa.repository.FuncionarioRepository;
@@ -26,9 +28,17 @@ public class FuncionarioService {
 
     private final FuncionarioRepository repository;
     private final PasswordEncoder passwordEncoder;
+    private final FuncionarioMapper mapper;
 
     public List<Funcionario> listar() {
         return repository.findAllByOrderByNome();
+    }
+
+    @Transactional(readOnly = true)
+    public List<FuncionarioRespostaDTO> listarDTO() {
+        return repository.findAllByOrderByNome().stream()
+                .map(mapper::toRespostaDTO)
+                .toList();
     }
 
     /**
@@ -67,6 +77,11 @@ public class FuncionarioService {
                 .build());
     }
 
+    @Transactional
+    public FuncionarioRespostaDTO concederDTO(String nome, String cargo, String login, String senha, Papel papel) {
+        return mapper.toRespostaDTO(conceder(nome, cargo, login, senha, papel));
+    }
+
     /** Edita os dados e o nivel de acesso de um funcionario existente. */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public Funcionario editar(Long id, String nome, String cargo, Papel papel, Long idSolicitante) {
@@ -87,6 +102,11 @@ public class FuncionarioService {
         return repository.save(funcionario);
     }
 
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public FuncionarioRespostaDTO editarDTO(Long id, String nome, String cargo, Papel papel, Long idSolicitante) {
+        return mapper.toRespostaDTO(editar(id, nome, cargo, papel, idSolicitante));
+    }
+
     /** Remove ou restaura o acesso (exclusao logica). */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public Funcionario alternarAtivo(Long id, Long idSolicitante) {
@@ -104,6 +124,11 @@ public class FuncionarioService {
             incrementarVersaoSessao(funcionario);
         }
         return repository.save(funcionario);
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public FuncionarioRespostaDTO alternarAtivoDTO(Long id, Long idSolicitante) {
+        return mapper.toRespostaDTO(alternarAtivo(id, idSolicitante));
     }
 
     @Transactional

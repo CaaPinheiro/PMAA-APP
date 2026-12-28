@@ -205,6 +205,8 @@
 /* ---------- Tabelas ---------- */
 .table-wrapper {
   overflow-x: auto;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--border-radius);
 }
 
 .table {
@@ -282,6 +284,11 @@
 .alert--success {
   background-color: var(--color-primary-light);
   color: var(--color-primary-dark);
+}
+
+.alert--warning {
+  background-color: #fff4cc;
+  color: #704d00;
 }
 
 /* ---------- Indicador (Dashboard) ---------- */
@@ -519,9 +526,8 @@
   background-color: rgb(23 58 30 / 10%);
 }
 
-.filter-bar__chip-remover svg {
-  inline-size: 12px;
-  block-size: 12px;
+.filter-bar__chip-remover .material-symbols-outlined {
+  font-size: 12px;
 }
 
 /* ---------- Paginação ---------- */
@@ -537,6 +543,20 @@
 .pagination__resumo {
   color: var(--color-text-secondary);
   font-size: 12px;
+}
+
+.pagination__tamanho {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.pagination__tamanho-select {
+  inline-size: auto;
+  min-inline-size: 72px;
 }
 
 .pagination__controles {
@@ -691,9 +711,8 @@ body.is-modal-open {
   color: var(--color-error);
 }
 
-.confirm-dialog__icone svg {
-  inline-size: 32px;
-  block-size: 32px;
+.confirm-dialog__icone .material-symbols-outlined {
+  font-size: 32px;
 }
 
 .confirm-dialog__mensagem {

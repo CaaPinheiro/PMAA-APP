@@ -1,11 +1,17 @@
 package com.barcarena.integrapmaa.service;
 
+import com.barcarena.integrapmaa.dto.AgricultorAtualizacaoDTO;
+import com.barcarena.integrapmaa.dto.AgricultorConsultaDTO;
+import com.barcarena.integrapmaa.dto.AgricultorCriacaoDTO;
+import com.barcarena.integrapmaa.dto.PaginaAgricultoresDTO;
 import com.barcarena.integrapmaa.exception.RecursoNaoEncontradoException;
 import com.barcarena.integrapmaa.exception.RegraNegocioException;
+import com.barcarena.integrapmaa.mapper.AgricultorMapper;
 import com.barcarena.integrapmaa.model.Agricultor;
 import com.barcarena.integrapmaa.model.Produto;
 import com.barcarena.integrapmaa.repository.AgricultorRepository;
 import com.barcarena.integrapmaa.repository.ProdutoRepository;
+import com.barcarena.integrapmaa.util.Paginacao;
 import com.barcarena.integrapmaa.validation.CpfUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -31,10 +37,41 @@ public class AgricultorService {
 
     private final AgricultorRepository repository;
     private final ProdutoRepository produtoRepository;
+    private final AgricultorMapper mapper;
 
-    private static final int TAMANHO_PADRAO = 10;
-    private static final int TAMANHO_MAXIMO = 100;
     private static final Map<String, String> CAMPOS_ORDENACAO = Map.of("nome", "nome");
+
+    @Transactional(readOnly = true)
+    public PaginaAgricultoresDTO listarPaginadoDTO(String q, Integer page, Integer size,
+                                                   String sort, String direction) {
+        Page<Agricultor> pagina = buscarPaginado(q, page, size, sort, direction);
+        return new PaginaAgricultoresDTO(
+                pagina.getContent().stream().map(mapper::toAgricultorDTO).toList(),
+                pagina.getNumber(),
+                pagina.getSize(),
+                pagina.getTotalElements(),
+                pagina.getTotalPages(),
+                pagina.isFirst(),
+                pagina.isLast());
+    }
+
+    @Transactional(readOnly = true)
+    public AgricultorConsultaDTO buscarPorIdDTO(Long id) {
+        return mapper.toAgricultorDTO(buscarPorId(id));
+    }
+
+    @Transactional
+    public AgricultorConsultaDTO cadastrarDTO(AgricultorCriacaoDTO dto) {
+        return mapper.toAgricultorDTO(cadastrar(mapper.toAgricultor(dto)));
+    }
+
+    @Transactional
+    public AgricultorConsultaDTO editarDTO(Long id, AgricultorAtualizacaoDTO dto) {
+        Set<Long> produtosRemovidos = dto.produtosRemovidos() == null
+                ? null
+                : new LinkedHashSet<>(dto.produtosRemovidos());
+        return mapper.toAgricultorDTO(editar(id, mapper.toAgricultor(dto), produtosRemovidos));
+    }
 
     public Agricultor buscarPorId(Long id) {
         return repository.buscarPorIdComProdutos(id)
@@ -207,17 +244,7 @@ public class AgricultorService {
      */
     @Transactional(readOnly = true)
     public Page<Agricultor> buscarPaginado(String q, Integer page, Integer size, String sort, String direction) {
-        int pagina = page == null ? 0 : page;
-        int tamanho = size == null ? TAMANHO_PADRAO : size;
-        if (pagina < 0) {
-            throw new RegraNegocioException("Parametro page nao pode ser negativo");
-        }
-        if (tamanho <= 0) {
-            throw new RegraNegocioException("Parametro size deve ser maior que zero");
-        }
-        if (tamanho > TAMANHO_MAXIMO) {
-            throw new RegraNegocioException("Parametro size nao pode ultrapassar " + TAMANHO_MAXIMO);
-        }
+        Paginacao.Parametros paginacao = Paginacao.validar(page, size);
         String campo = sort == null ? "nome" : sort.trim();
         if (!CAMPOS_ORDENACAO.containsKey(campo)) {
             throw new RegraNegocioException("Campo de ordenacao invalido: " + campo);
@@ -228,7 +255,7 @@ public class AgricultorService {
         String texto = textoOuNulo(q);
         String cpf = cpfDeBusca(texto);
         Sort ordenacao = Sort.by(direcao, CAMPOS_ORDENACAO.get(campo)).and(Sort.by("id"));
-        Pageable pageable = PageRequest.of(pagina, tamanho, ordenacao);
+        Pageable pageable = PageRequest.of(paginacao.pagina(), paginacao.tamanho(), ordenacao);
 
         Page<Long> idsPage = repository.buscarIdsPaginado(texto, cpf, pageable);
         List<Long> ids = idsPage.getContent();

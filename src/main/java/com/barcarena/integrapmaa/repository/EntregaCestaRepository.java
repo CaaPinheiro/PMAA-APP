@@ -1,6 +1,8 @@
 package com.barcarena.integrapmaa.repository;
 
+import com.barcarena.integrapmaa.dto.EntregaCestaResumoDTO;
 import com.barcarena.integrapmaa.model.EntregaCesta;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -9,13 +11,52 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface EntregaCestaRepository extends JpaRepository<EntregaCesta, Long> {
 
-    List<EntregaCesta> findAllByOrderByDataEntregaDescIdDesc();
+    @Query("SELECT DISTINCT e FROM EntregaCesta e " +
+           "JOIN FETCH e.beneficiario " +
+           "LEFT JOIN FETCH e.registradoPor " +
+           "LEFT JOIN FETCH e.itens i " +
+           "LEFT JOIN FETCH i.produto " +
+           "WHERE e.id = :id")
+    Optional<EntregaCesta> buscarComDetalhesPorId(@Param("id") Long id);
 
-    List<EntregaCesta> findByBeneficiarioIdOrderByDataEntregaDescIdDesc(Long beneficiarioId);
+    @Query(value = """
+            SELECT new com.barcarena.integrapmaa.dto.EntregaCestaResumoDTO(
+                e.id, b.id, b.nome, b.responsavel, f.id, f.nome,
+                e.dataEntrega, e.quantidadeCestas, COUNT(i.id), COALESCE(SUM(i.quantidadeKg), 0))
+            FROM EntregaCesta e
+            JOIN e.beneficiario b
+            LEFT JOIN e.registradoPor f
+            LEFT JOIN e.itens i
+            WHERE (:beneficiarioId IS NULL OR b.id = :beneficiarioId)
+              AND (:q IS NULL OR
+                   function('translate', lower(b.nome), 'áàâãéêíóôõúüç', 'aaaaeeiooouuc')
+                       LIKE concat('%', :q, '%') OR
+                   function('translate', lower(b.responsavel), 'áàâãéêíóôõúüç', 'aaaaeeiooouuc')
+                       LIKE concat('%', :q, '%'))
+            GROUP BY e.id, b.id, b.nome, b.responsavel, f.id, f.nome,
+                     e.dataEntrega, e.quantidadeCestas
+            ORDER BY e.dataEntrega DESC, e.id DESC
+            """,
+            countQuery = """
+                    SELECT COUNT(DISTINCT e.id)
+                    FROM EntregaCesta e
+                    JOIN e.beneficiario b
+                    WHERE (:beneficiarioId IS NULL OR b.id = :beneficiarioId)
+                      AND (:q IS NULL OR
+                           function('translate', lower(b.nome), 'áàâãéêíóôõúüç', 'aaaaeeiooouuc')
+                               LIKE concat('%', :q, '%') OR
+                           function('translate', lower(b.responsavel), 'áàâãéêíóôõúüç', 'aaaaeeiooouuc')
+                               LIKE concat('%', :q, '%'))
+                    """)
+    Page<EntregaCestaResumoDTO> buscarResumosPaginados(
+            @Param("beneficiarioId") Long beneficiarioId,
+            @Param("q") String q,
+            Pageable pageable);
 
     @Query("SELECT e FROM EntregaCesta e " +
            "WHERE MONTH(e.dataEntrega) = :mes AND YEAR(e.dataEntrega) = :ano " +

@@ -1,6 +1,14 @@
 /*
  * Estilos globais: tipografia, foco, elementos base e utilitários.
  */
+@font-face {
+  font-family: 'Material Symbols Outlined';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('../assets/fonts/material-symbols-outlined.woff2') format('woff2');
+}
+
 html {
   font-family: var(--font-family-base);
   -webkit-text-size-adjust: 100%;
@@ -81,15 +89,28 @@ small {
   inset-block-start: var(--spacing-2);
 }
 
+.material-symbols-outlined {
+  display: inline-block;
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  font-feature-settings: 'liga';
+  -webkit-font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
 .icone {
   display: inline-grid;
   place-items: center;
   flex: 0 0 auto;
-  inline-size: 20px;
-  block-size: 20px;
-}
-
-.icone svg {
   inline-size: 20px;
   block-size: 20px;
 }
@@ -99,7 +120,6 @@ small {
   block-size: 16px;
 }
 
-.icone--sm svg {
-  inline-size: 16px;
-  block-size: 16px;
+.icone--sm .material-symbols-outlined {
+  font-size: 16px;
 }

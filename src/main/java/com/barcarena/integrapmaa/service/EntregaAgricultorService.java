@@ -1,11 +1,14 @@
 package com.barcarena.integrapmaa.service;
 
 import com.barcarena.integrapmaa.dto.ConsultaEntregaAgricultorDTO;
+import com.barcarena.integrapmaa.dto.EntregaAgricultorCriacaoDTO;
+import com.barcarena.integrapmaa.dto.PaginaEntregasAgricultorDTO;
 import com.barcarena.integrapmaa.exception.RecursoNaoEncontradoException;
 import com.barcarena.integrapmaa.exception.RegraNegocioException;
 import com.barcarena.integrapmaa.mapper.EntregaAgricultorMapper;
 import com.barcarena.integrapmaa.model.*;
 import com.barcarena.integrapmaa.repository.*;
+import com.barcarena.integrapmaa.util.Paginacao;
 import com.barcarena.integrapmaa.util.PrecisaoDecimal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -29,8 +32,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class EntregaAgricultorService {
 
-    private static final int TAMANHO_PADRAO = 10;
-    private static final int TAMANHO_MAXIMO = 100;
     private static final Map<String, String> CAMPOS_ORDENACAO = Map.of(
             "dataEntrega", "dataEntrega",
             "id", "id",
@@ -64,17 +65,7 @@ public class EntregaAgricultorService {
                                                   Integer size,
                                                   String sort,
                                                   String direction) {
-        int pagina = page == null ? 0 : page;
-        int tamanho = size == null ? TAMANHO_PADRAO : size;
-        if (pagina < 0) {
-            throw new RegraNegocioException("Parametro page nao pode ser negativo");
-        }
-        if (tamanho <= 0) {
-            throw new RegraNegocioException("Parametro size deve ser maior que zero");
-        }
-        if (tamanho > TAMANHO_MAXIMO) {
-            throw new RegraNegocioException("Parametro size nao pode ultrapassar " + TAMANHO_MAXIMO);
-        }
+        Paginacao.Parametros paginacao = Paginacao.validar(page, size);
         if (dataInicial != null && dataFinal != null && dataInicial.isAfter(dataFinal)) {
             throw new RegraNegocioException("Data inicial nao pode ser posterior a data final");
         }
@@ -89,7 +80,7 @@ public class EntregaAgricultorService {
         Sort ordenacao = "id".equals(campo)
                 ? Sort.by(direcao, "id")
                 : Sort.by(direcao, CAMPOS_ORDENACAO.get(campo)).and(Sort.by(direcao, "id"));
-        Pageable pageable = PageRequest.of(pagina, tamanho, ordenacao);
+        Pageable pageable = PageRequest.of(paginacao.pagina(), paginacao.tamanho(), ordenacao);
 
         Page<Long> idsPage = entregaRepository.buscarIdsPaginado(
                 agricultorId, dataInicial, dataFinal, textoOuNulo(q), pageable);
@@ -105,6 +96,27 @@ public class EntregaAgricultorService {
                 .filter(Objects::nonNull)
                 .toList();
         return new PageImpl<>(conteudo, pageable, idsPage.getTotalElements());
+    }
+
+    @Transactional(readOnly = true)
+    public PaginaEntregasAgricultorDTO listarDTO(Long agricultorId,
+                                                 LocalDate dataInicial,
+                                                 LocalDate dataFinal,
+                                                 String q,
+                                                 Integer page,
+                                                 Integer size,
+                                                 String sort,
+                                                 String direction) {
+        Page<ConsultaEntregaAgricultorDTO> pagina = buscarPaginadoDTO(
+                agricultorId, dataInicial, dataFinal, q, page, size, sort, direction);
+        return new PaginaEntregasAgricultorDTO(
+                pagina.getContent(),
+                pagina.getNumber(),
+                pagina.getSize(),
+                pagina.getTotalElements(),
+                pagina.getTotalPages(),
+                pagina.isFirst(),
+                pagina.isLast());
     }
 
     @Transactional(readOnly = true)
@@ -141,44 +153,44 @@ public class EntregaAgricultorService {
     }
 
     @Transactional
-    public EntregaAgricultor registrar(EntregaAgricultor dados, String loginUsuario) {
-        if (dados.getAgricultor() == null || dados.getAgricultor().getId() == null) {
+    public EntregaAgricultor registrar(EntregaAgricultorCriacaoDTO dados, String loginUsuario) {
+        if (dados.agricultor() == null || dados.agricultor().id() == null) {
             throw new RegraNegocioException("Informe o agricultor da entrega");
         }
-        if (dados.getDataEntrega() == null) {
+        if (dados.dataEntrega() == null) {
             throw new RegraNegocioException("Informe a data da entrega");
         }
-        if (dados.getItens() == null || dados.getItens().isEmpty()) {
+        if (dados.itens() == null || dados.itens().isEmpty()) {
             throw new RegraNegocioException("A entrega deve conter pelo menos um item");
         }
 
-        Agricultor agricultor = agricultorRepository.findById(dados.getAgricultor().getId())
+        Agricultor agricultor = agricultorRepository.findById(dados.agricultor().id())
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Agricultor nao encontrado"));
 
         bloquearSePeriodoJaPago(agricultor.getId(),
-                dados.getDataEntrega().getMonthValue(),
-                dados.getDataEntrega().getYear());
+                dados.dataEntrega().getMonthValue(),
+                dados.dataEntrega().getYear());
 
         EntregaAgricultor entrega = EntregaAgricultor.builder()
                 .agricultor(agricultor)
-                .dataEntrega(dados.getDataEntrega())
+                .dataEntrega(dados.dataEntrega())
                 .registradoPor(funcionarioRepository.findByLogin(loginUsuario).orElse(null))
                 .build();
 
-        for (ItemEntregaAgricultor item : dados.getItens()) {
-            if (item.getProduto() == null || item.getProduto().getId() == null) {
+        for (EntregaAgricultorCriacaoDTO.ItemCriacao item : dados.itens()) {
+            if (item.produto() == null || item.produto().id() == null) {
                 throw new RegraNegocioException("Selecione o produto de cada item");
             }
-            if (item.getQuantidadeKg() == null || item.getQuantidadeKg().signum() <= 0) {
+            if (item.quantidadeKg() == null || item.quantidadeKg().signum() <= 0) {
                 throw new RegraNegocioException("A quantidade de cada item deve ser maior que zero");
             }
-            Produto produto = produtoRepository.findById(item.getProduto().getId())
+            Produto produto = produtoRepository.findById(item.produto().id())
                     .orElseThrow(() -> new RecursoNaoEncontradoException(
-                            "Produto nao encontrado: " + item.getProduto().getId()));
+                            "Produto nao encontrado: " + item.produto().id()));
 
             ItemEntregaAgricultor novo = new ItemEntregaAgricultor();
             novo.setProduto(produto);
-            BigDecimal quantidade = item.getQuantidadeKg().setScale(
+            BigDecimal quantidade = item.quantidadeKg().setScale(
                     PrecisaoDecimal.ESCALA_QUANTIDADE,
                     PrecisaoDecimal.ARREDONDAMENTO_QUANTIDADE);
             if (quantidade.signum() <= 0) {
@@ -196,7 +208,7 @@ public class EntregaAgricultorService {
     }
 
     @Transactional
-    public ConsultaEntregaAgricultorDTO registrarDTO(EntregaAgricultor dados, String loginUsuario) {
+    public ConsultaEntregaAgricultorDTO registrarDTO(EntregaAgricultorCriacaoDTO dados, String loginUsuario) {
         EntregaAgricultor salva = registrar(dados, loginUsuario);
         EntregaAgricultor comDetalhes = entregaRepository.buscarComDetalhesPorId(salva.getId())
                 .orElseThrow(() -> new RecursoNaoEncontradoException(

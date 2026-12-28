@@ -1,5 +1,6 @@
 import { el, limpar } from '../../shared/utils/dom.js';
 import { anosDisponiveis, opcoesDeMes } from '../../shared/utils/dates.js';
+import { icone } from '../../layout/icons.js';
 
 const ID_MES = 'dashboard-periodo-mes';
 const ID_ANO = 'dashboard-periodo-ano';
@@ -28,23 +29,25 @@ export function criarPeriodo({ aoAplicar } = {}) {
     hidden: true
   });
 
-  const botao = el('button', { type: 'submit', class: 'btn', text: 'Aplicar' });
-
-  const formulario = el('form', { class: 'dashboard-periodo', novalidate: true }, [
-    el('div', { class: 'field dashboard-periodo__campo' }, [
-      el('label', { class: 'field__label', for: ID_MES, text: 'Mês' }),
-      selectMes
-    ]),
-    el('div', { class: 'field dashboard-periodo__campo' }, [
-      el('label', { class: 'field__label', for: ID_ANO, text: 'Ano' }),
-      selectAno
-    ]),
-    botao,
+  const formulario = el('form', {
+    class: 'dashboard-periodo',
+    novalidate: true,
+    role: 'group',
+    'aria-label': 'Período dos indicadores'
+  }, [
+    criarCampoPeriodo(ID_MES, 'Mês', selectMes),
+    criarCampoPeriodo(ID_ANO, 'Ano', selectAno),
     erro
   ]);
 
-  selectMes.addEventListener('change', limparErros);
-  selectAno.addEventListener('change', limparErros);
+  selectMes.addEventListener('change', () => {
+    limparErros();
+    aplicar();
+  });
+  selectAno.addEventListener('change', () => {
+    limparErros();
+    aplicar();
+  });
 
   formulario.addEventListener('submit', (evento) => {
     evento.preventDefault();
@@ -60,11 +63,20 @@ export function criarPeriodo({ aoAplicar } = {}) {
       return;
     }
 
+    aplicar();
+  });
+
+  function aplicar() {
+    const mes = selectMes.value;
+    const ano = selectAno.value;
+
+    if (!mes || !ano) return;
+
     definirErro(null);
     if (typeof aoAplicar === 'function') {
       aoAplicar({ mes: Number(mes), ano: Number(ano) });
     }
-  });
+  }
 
   function definirErro(mensagem) {
     erro.textContent = mensagem || '';
@@ -93,6 +105,20 @@ export function criarPeriodo({ aoAplicar } = {}) {
   }
 
   return { elemento: formulario, definirPeriodo, definirErro };
+}
+
+function criarCampoPeriodo(id, rotulo, select) {
+  return el('div', { class: 'field dashboard-periodo__campo' }, [
+    el('label', { class: 'sr-only', for: id, text: rotulo }),
+    el('div', { class: 'dashboard-periodo__select' }, [
+      select,
+      el('span', {
+        class: 'icone icone--sm dashboard-periodo__seta',
+        html: icone('chevron'),
+        'aria-hidden': 'true'
+      })
+    ])
+  ]);
 }
 
 function reconstruirAnos(select, anosExtras) {

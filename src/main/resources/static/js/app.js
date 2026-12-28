@@ -253,7 +253,7 @@ registrarPagina('dashboard', async function () {
           cardStat('👨‍🌾', r.agricultoresAtivos, 'Agricultores ativos', 'agricultores') +
           cardStat('🥦', r.produtosAtivos, 'Produtos no catálogo', 'produtos') +
           cardStat('🏛️', r.beneficiariosAtivos, 'Entidades beneficiárias', 'beneficiarios') +
-          cardStat('📦', r.entregasAgricultorMes, 'Recebimentos no mês', 'entregas-agricultor') +
+          cardStat('📦', r.entregasAgricultorMes, 'Recebimentos no mês', '/novo/recebimentos/notas-diarias') +
           cardStat('🧺', r.entregasCestaMes, 'Cestas entregues no mês', 'entregas-cesta') +
         '</div>' +
         '<div class="card destaque">' +
@@ -269,7 +269,10 @@ registrarPagina('dashboard', async function () {
 });
 
 function cardStat(icone, numero, rotulo, pagina) {
-    return '<div class="card-stat" onclick="navegar(\'' + pagina + '\')">' +
+    const acao = pagina.startsWith('/')
+        ? "window.location.assign('" + pagina + "')"
+        : "navegar('" + pagina + "')";
+    return '<div class="card-stat" onclick="' + acao + '">' +
              '<div class="icone">' + icone + '</div>' +
              '<div><div class="numero">' + numero + '</div>' +
              '<div class="rotulo">' + rotulo + '</div></div>' +

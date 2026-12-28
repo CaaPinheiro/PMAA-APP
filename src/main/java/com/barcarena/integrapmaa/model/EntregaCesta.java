@@ -40,8 +40,7 @@ public class EntregaCesta {
     private LocalDate dataEntrega;
 
     @Column(nullable = false)
-    @Builder.Default
-    private int quantidadeCestas = 1;
+    private Integer quantidadeCestas;
 
     @OneToMany(mappedBy = "entregaCesta", cascade = CascadeType.ALL, orphanRemoval = true,
                fetch = FetchType.EAGER)

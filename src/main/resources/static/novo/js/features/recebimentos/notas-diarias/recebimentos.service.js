@@ -51,8 +51,4 @@ export function excluirRecebimento(id) {
   return apiDelete('/entregas-agricultor/' + id);
 }
 
-export function listarFuncionariosOpcoes() {
-  return apiGet('/funcionarios/opcoes');
-}
-
 export { listarTodosAgricultores, listarProdutosAtivos };

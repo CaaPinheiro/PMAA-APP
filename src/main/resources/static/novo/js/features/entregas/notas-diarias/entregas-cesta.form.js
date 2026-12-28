@@ -114,9 +114,13 @@ export function abrirFormularioEntregaCesta({
 
   function validar() {
     if (!beneficiario.value) return 'Selecione o beneficiário.';
-    if (!data.value) return 'Informe a data da entrega.';
-    if (!data.validity.valid || data.value > hoje) return 'Informe uma data válida, até hoje.';
-    if (!quantidadeCestasValida(quantidadeCestas.value) || !quantidadeCestas.validity.valid) {
+    const dataHoje = paraISO(new Date());
+    data.max = dataHoje;
+    const erroData = validarDataEntrega(data.value, dataHoje);
+    if (erroData) return erroData;
+    if (!data.validity.valid) return 'Informe uma data válida, até hoje.';
+    if (!quantidadeCestasValida(quantidadeCestas.value) ||
+        !quantidadeCestas.validity.valid) {
       return 'Informe uma quantidade inteira de cestas entre 1 e 2.147.483.647.';
     }
     return editor.validar();
@@ -266,13 +270,19 @@ function criarEditorItens(produtos) {
   return { elemento, obterItens, validar };
 }
 
-function quantidadeCestasValida(valor) {
+export function quantidadeCestasValida(valor) {
   const texto = String(valor || '');
   if (!/^\d+$/.test(texto)) return false;
   const quantidade = texto.replace(/^0+(?=\d)/, '');
   return quantidade !== '0' &&
     (quantidade.length < 10 ||
       (quantidade.length === 10 && quantidade <= '2147483647'));
+}
+
+export function validarDataEntrega(valor, hoje) {
+  if (!valor) return 'Informe a data da entrega.';
+  if (valor > hoje) return 'Informe uma data válida, até hoje.';
+  return null;
 }
 
 function quantidadeKgValida(valor) {

@@ -1,11 +1,12 @@
 package com.barcarena.integrapmaa;
 
+import com.barcarena.integrapmaa.dto.EntregaAgricultorCriacaoDTO;
+import com.barcarena.integrapmaa.dto.ProdutoReferenciaDTO;
 import com.barcarena.integrapmaa.exception.RecursoNaoEncontradoException;
 import com.barcarena.integrapmaa.exception.RegraNegocioException;
 import com.barcarena.integrapmaa.model.Agricultor;
 import com.barcarena.integrapmaa.model.EntregaAgricultor;
 import com.barcarena.integrapmaa.model.Funcionario;
-import com.barcarena.integrapmaa.model.ItemEntregaAgricultor;
 import com.barcarena.integrapmaa.model.Pagamento;
 import com.barcarena.integrapmaa.model.Produto;
 import com.barcarena.integrapmaa.model.enums.Papel;
@@ -102,31 +103,24 @@ class EntregaAgricultorServiceCaracterizacaoTest {
                 .nome("Banana").precoKg(new BigDecimal("3.00")).ativo(true).build());
     }
 
-    private ItemEntregaAgricultor item(Produto produto, double quantidadeKg) {
+    private EntregaAgricultorCriacaoDTO.ItemCriacao item(Produto produto, double quantidadeKg) {
         return item(produto, BigDecimal.valueOf(quantidadeKg));
     }
 
-    private ItemEntregaAgricultor item(Produto produto, BigDecimal quantidadeKg) {
-        ItemEntregaAgricultor item = new ItemEntregaAgricultor();
-        item.setProduto(produto);
-        item.setQuantidadeKg(quantidadeKg);
-        return item;
+    private EntregaAgricultorCriacaoDTO.ItemCriacao item(Produto produto, BigDecimal quantidadeKg) {
+        return new EntregaAgricultorCriacaoDTO.ItemCriacao(
+                produto == null ? null : new ProdutoReferenciaDTO(produto.getId()),
+                quantidadeKg);
     }
 
-    private EntregaAgricultor dados(Agricultor agricultor, LocalDate data, ItemEntregaAgricultor... itens) {
-        EntregaAgricultor entrega = new EntregaAgricultor();
-        entrega.setAgricultor(agricultor);
-        entrega.setDataEntrega(data);
-        entrega.setItens(new ArrayList<>(List.of(itens)));
-        entrega.setRegistradoPor(recebedor);
-        return entrega;
-    }
-
-    private EntregaAgricultor dadosSemResponsavel(Agricultor agricultor, LocalDate data,
-                                                  ItemEntregaAgricultor... itens) {
-        EntregaAgricultor entrega = dados(agricultor, data, itens);
-        entrega.setRegistradoPor(null);
-        return entrega;
+    private EntregaAgricultorCriacaoDTO dados(Agricultor agricultor, LocalDate data,
+                                              EntregaAgricultorCriacaoDTO.ItemCriacao... itens) {
+        return new EntregaAgricultorCriacaoDTO(
+                agricultor == null
+                        ? null
+                        : new EntregaAgricultorCriacaoDTO.AgricultorReferencia(agricultor.getId()),
+                data,
+                new ArrayList<>(List.of(itens)));
     }
 
     private Pagamento pagamento(int mes, int ano) {

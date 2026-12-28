@@ -137,7 +137,120 @@
     background: #f3f4f6;
   }
 
+  body.recebimento-imprimindo {
+    overflow: visible;
+  }
+
+  body.recebimento-imprimindo > *:not(.modal-backdrop) {
+    display: none !important;
+  }
+
+  body.recebimento-imprimindo .modal-backdrop {
+    position: static;
+    display: block;
+    padding: 0;
+    overflow: visible;
+    background: #fff;
+  }
+
+  body.recebimento-imprimindo .modal {
+    inline-size: 100%;
+    max-inline-size: none;
+    max-block-size: none;
+    display: block;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  body.recebimento-imprimindo .modal__cabecalho,
+  body.recebimento-imprimindo .modal__rodape,
+  body.recebimento-imprimindo .modal__erro {
+    display: none !important;
+  }
+
+  body.recebimento-imprimindo .modal__corpo {
+    display: block;
+    padding: 0;
+    overflow: visible;
+  }
+
+  body.recebimento-imprimindo .recebimentos-comprovante {
+    color: #111;
+    gap: 12px;
+    font-family: Arial, Helvetica, sans-serif;
+    page: recebimento;
+  }
+
+  body.recebimento-imprimindo .recebimentos-comprovante__cabecalho h2 {
+    font-size: 16px;
+  }
+
+  body.recebimento-imprimindo .recebimentos-comprovante__cabecalho,
+  body.recebimento-imprimindo .recebimentos-comprovante__dados {
+    break-inside: avoid;
+  }
+
+  body.recebimento-imprimindo .recebimentos-comprovante__orgao,
+  body.recebimento-imprimindo .recebimentos-comprovante__dado dt,
+  body.recebimento-imprimindo .recebimentos-comprovante__assinatura p,
+  body.recebimento-imprimindo .recebimentos-comprovante__rodape {
+    color: #333;
+  }
+
+  body.recebimento-imprimindo .recebimentos-comprovante__assinaturas {
+    margin-block-start: 52px;
+  }
+
+  body.recebimento-imprimindo .itens-nota__tabela {
+    min-inline-size: 0;
+    inline-size: 100%;
+    break-inside: auto;
+  }
+
+  body.recebimento-imprimindo .itens-nota__tabela th,
+  body.recebimento-imprimindo .itens-nota__tabela td {
+    padding: 5px 7px;
+    border: 1px solid #999;
+    font-size: 11px;
+  }
+
+  body.recebimento-imprimindo .itens-nota__tabela thead th {
+    background: #eee;
+  }
+
+  body.recebimento-imprimindo .itens-nota__tabela thead {
+    display: table-header-group;
+  }
+
+  body.recebimento-imprimindo .itens-nota__tabela tbody tr {
+    break-inside: avoid;
+  }
+
+  body.recebimento-imprimindo .itens-nota__total th,
+  body.recebimento-imprimindo .itens-nota__total td {
+    background: #f3f4f6;
+  }
+
+  body.recebimento-imprimindo .itens-nota__tabela tfoot {
+    display: table-row-group;
+  }
+
+  body.recebimento-imprimindo .itens-nota__total {
+    break-inside: avoid;
+  }
+
+  body.recebimento-imprimindo .recebimentos-comprovante__assinaturas,
+  body.recebimento-imprimindo .recebimentos-comprovante__rodape {
+    break-inside: avoid;
+  }
+
   @page {
+    margin: 14mm;
+  }
+
+  @page recebimento {
+    size: A4 portrait;
     margin: 14mm;
   }
 }

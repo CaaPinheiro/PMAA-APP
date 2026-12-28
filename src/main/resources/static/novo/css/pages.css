@@ -5,19 +5,39 @@
  */
 
 /* ---------- Dashboard ---------- */
-.dashboard-filtro {
-  margin-block-end: var(--spacing-5);
+.dashboard .page-actions {
+  align-items: flex-start;
+  column-gap: var(--spacing-3);
 }
 
 .dashboard-periodo {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: var(--spacing-3);
 }
 
 .dashboard-periodo__campo {
-  flex: 0 1 160px;
+  flex: 0 0 150px;
+}
+
+.dashboard-periodo__campo .field__control {
+  min-block-size: 40px;
+  padding-inline-end: calc(var(--spacing-8) + var(--spacing-1));
+  appearance: none;
+}
+
+.dashboard-periodo__select {
+  position: relative;
+}
+
+.dashboard-periodo__seta {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: var(--spacing-4);
+  transform: translateY(-50%);
+  color: var(--color-text-primary);
+  pointer-events: none;
 }
 
 .dashboard-periodo__erro {
@@ -26,6 +46,12 @@
   color: var(--color-error);
   font-size: 12px;
   font-weight: var(--font-weight-semibold);
+}
+
+.dashboard-imprimir {
+  flex: 0 0 auto;
+  inline-size: 40px;
+  padding-inline: 0;
 }
 
 .dashboard-status {
@@ -52,18 +78,30 @@
 .dashboard-indicadores {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--spacing-4);
-  margin-block-end: var(--spacing-6);
+  gap: var(--spacing-5);
+  margin-block-end: var(--spacing-8);
+}
+
+.dashboard .indicator-card {
+  gap: var(--spacing-2);
+  padding: var(--spacing-8);
 }
 
 .dashboard-tabelas {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--spacing-6);
+  gap: var(--spacing-8);
 }
 
 .dashboard-tabela {
+  display: flex;
+  flex-direction: column;
   min-inline-size: 0;
+  padding: var(--spacing-8);
+}
+
+.dashboard-tabela .card__title {
+  margin-block-end: var(--spacing-6);
 }
 
 .dashboard-tabela .table {
@@ -74,10 +112,17 @@
   white-space: normal;
 }
 
+.dashboard-tabela__acoes {
+  display: flex;
+  justify-content: center;
+  margin-block-start: auto;
+  padding-block-start: var(--spacing-6);
+}
+
 @media (min-width: 1280px) {
   .dashboard-indicadores {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--spacing-6);
+    gap: var(--spacing-8);
   }
 
   .dashboard-tabelas {
@@ -86,6 +131,10 @@
 }
 
 @media (max-width: 767px) {
+  .dashboard .page-actions {
+    inline-size: 100%;
+  }
+
   .dashboard-periodo {
     inline-size: 100%;
   }
@@ -119,10 +168,6 @@
   .dashboard-tabelas {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--spacing-4);
-  }
-
-  .dashboard-tabela__acao {
-    display: none !important;
   }
 
   .indicator-card--destaque {
@@ -445,12 +490,81 @@
   text-align: center;
 }
 
+.recebimentos-form__aviso-dap {
+  margin: 0;
+}
+
+.recebimentos-comprovante {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.recebimentos-comprovante__cabecalho {
+  text-align: center;
+}
+
+.recebimentos-comprovante__cabecalho h2 {
+  font-size: var(--font-size-section-title);
+}
+
+.recebimentos-comprovante__orgao {
+  margin-block-start: var(--spacing-2);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.recebimentos-comprovante__dados {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-3) var(--spacing-5);
+  margin: 0;
+}
+
+.recebimentos-comprovante__dado dt {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+}
+
+.recebimentos-comprovante__dado dd {
+  margin: var(--spacing-1) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.recebimentos-comprovante__assinaturas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-6);
+  margin-block-start: var(--spacing-6);
+}
+
+.recebimentos-comprovante__assinatura {
+  text-align: center;
+}
+
+.recebimentos-comprovante__linha {
+  inline-size: min(320px, 90%);
+  margin-inline: auto;
+  border-block-start: var(--border-width) solid var(--color-text-primary);
+}
+
+.recebimentos-comprovante__assinatura p,
+.recebimentos-comprovante__rodape {
+  margin-block-start: var(--spacing-2);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  text-align: center;
+}
+
 @media (max-width: 767px) {
   .recebimentos-form__grade,
   .recebimentos-form__grade--tres,
   .recebimentos-detalhe__grade,
   .entregas-cesta-form__grade,
-  .entregas-cesta-comprovante__dados {
+  .entregas-cesta-comprovante__dados,
+  .recebimentos-comprovante__dados,
+  .recebimentos-comprovante__assinaturas {
     grid-template-columns: minmax(0, 1fr);
   }
 }

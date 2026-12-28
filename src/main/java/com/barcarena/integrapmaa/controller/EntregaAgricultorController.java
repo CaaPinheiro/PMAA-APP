@@ -1,16 +1,18 @@
 package com.barcarena.integrapmaa.controller;
 
 import com.barcarena.integrapmaa.dto.ConsultaEntregaAgricultorDTO;
+import com.barcarena.integrapmaa.dto.EntregaAgricultorCriacaoDTO;
 import com.barcarena.integrapmaa.dto.PaginaEntregasAgricultorDTO;
-import com.barcarena.integrapmaa.model.EntregaAgricultor;
+import com.barcarena.integrapmaa.security.FuncionarioAutenticado;
 import com.barcarena.integrapmaa.service.EntregaAgricultorService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.security.Principal;
 import java.time.LocalDate;
 
 /** RF06 - Recebimento de produtos dos agricultores. */
@@ -31,16 +33,8 @@ public class EntregaAgricultorController {
             @RequestParam(defaultValue = "10") Integer size,
             @RequestParam(defaultValue = "dataEntrega") String sort,
             @RequestParam(defaultValue = "DESC") String direction) {
-        var pagina = service.buscarPaginadoDTO(
+        return service.listarDTO(
                 agricultorId, dataInicial, dataFinal, q, page, size, sort, direction);
-        return new PaginaEntregasAgricultorDTO(
-                pagina.getContent(),
-                pagina.getNumber(),
-                pagina.getSize(),
-                pagina.getTotalElements(),
-                pagina.getTotalPages(),
-                pagina.isFirst(),
-                pagina.isLast());
     }
 
     @GetMapping("/{id}")
@@ -49,10 +43,11 @@ public class EntregaAgricultorController {
     }
 
     @PostMapping
-    public ResponseEntity<ConsultaEntregaAgricultorDTO> registrar(@RequestBody EntregaAgricultor entrega,
-                                                                  Principal principal) {
+    public ResponseEntity<ConsultaEntregaAgricultorDTO> registrar(
+            @Valid @RequestBody EntregaAgricultorCriacaoDTO dto,
+            @AuthenticationPrincipal FuncionarioAutenticado funcionario) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(service.registrarDTO(entrega, principal.getName()));
+                .body(service.registrarDTO(dto, funcionario.login()));
     }
 
     @DeleteMapping("/{id}")

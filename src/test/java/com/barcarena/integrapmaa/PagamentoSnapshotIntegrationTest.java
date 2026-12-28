@@ -1,9 +1,9 @@
 package com.barcarena.integrapmaa;
 
+import com.barcarena.integrapmaa.dto.EntregaAgricultorCriacaoDTO;
+import com.barcarena.integrapmaa.dto.ProdutoReferenciaDTO;
 import com.barcarena.integrapmaa.model.Agricultor;
-import com.barcarena.integrapmaa.model.EntregaAgricultor;
 import com.barcarena.integrapmaa.model.Funcionario;
-import com.barcarena.integrapmaa.model.ItemEntregaAgricultor;
 import com.barcarena.integrapmaa.model.Pagamento;
 import com.barcarena.integrapmaa.model.Produto;
 import com.barcarena.integrapmaa.model.enums.Papel;
@@ -148,6 +148,13 @@ class PagamentoSnapshotIntegrationTest {
         funcionarioRepository.save(administrador);
         entityManager.flush();
         entityManager.clear();
+
+        List<Pagamento> listados = pagamentoRepository.findAllByOrderByDataPagamentoDescIdDesc();
+        assertThat(listados).hasSize(1);
+        var persistenceUnitUtil = entityManager.getEntityManagerFactory().getPersistenceUnitUtil();
+        assertThat(persistenceUnitUtil.isLoaded(listados.get(0), "agricultor")).isTrue();
+        assertThat(persistenceUnitUtil.isLoaded(listados.get(0), "autorizadoPor")).isTrue();
+        assertThat(persistenceUnitUtil.isLoaded(listados.get(0), "itens")).isTrue();
 
         Pagamento persistido = pagamentoService.buscarPorId(autorizado.getId());
         assertThat(persistido.getAgricultor().getNome()).isEqualTo("Agricultora Atualizada");
@@ -297,20 +304,17 @@ class PagamentoSnapshotIntegrationTest {
                 .nome(nome).precoKg(new BigDecimal(preco)).ativo(true).build());
     }
 
-    private ItemEntregaAgricultor item(Produto produto, String quantidade) {
-        ItemEntregaAgricultor item = new ItemEntregaAgricultor();
-        item.setProduto(produto);
-        item.setQuantidadeKg(new BigDecimal(quantidade));
-        return item;
+    private EntregaAgricultorCriacaoDTO.ItemCriacao item(Produto produto, String quantidade) {
+        return new EntregaAgricultorCriacaoDTO.ItemCriacao(
+                new ProdutoReferenciaDTO(produto.getId()),
+                new BigDecimal(quantidade));
     }
 
-    private void registrarEntrega(LocalDate data, ItemEntregaAgricultor... itens) {
-        EntregaAgricultor entrega = new EntregaAgricultor();
-        entrega.setAgricultor(agricultor);
-        entrega.setDataEntrega(data);
-        entrega.setRegistradoPor(recebedor);
-        entrega.setItens(new ArrayList<>(List.of(itens)));
-        entregaService.registrar(entrega, recebedor.getLogin());
+    private void registrarEntrega(LocalDate data, EntregaAgricultorCriacaoDTO.ItemCriacao... itens) {
+        entregaService.registrar(new EntregaAgricultorCriacaoDTO(
+                new EntregaAgricultorCriacaoDTO.AgricultorReferencia(agricultor.getId()),
+                data,
+                new ArrayList<>(List.of(itens))), recebedor.getLogin());
     }
 
     private String bearerAdministrador() {

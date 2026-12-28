@@ -8,16 +8,20 @@ import { criarListState } from '../../../shared/components/list-state.js';
 import { criarActionMenu } from '../../../shared/components/action-menu.js';
 import { confirmarAcao } from '../../../shared/components/confirm-dialog.js';
 import { mostrarToast } from '../../../shared/components/toast.js';
-import { formatarBRL } from '../../../shared/utils/money.js';
-import { formatarQuantidade, paraNumero } from '../../../shared/utils/formatters.js';
 import { formatarData } from '../../../shared/utils/dates.js';
+import { getCurrentUser } from '../../../core/auth.js';
+import {
+  calcularTotalCentavos,
+  calcularTotalQuantidadeKg,
+  formatarCentavosBRL,
+  formatarTotalQuantidadeKg
+} from './recebimentos.calculos.js';
 import {
   TAMANHO_PAGINA,
   listarRecebimentos,
   excluirRecebimento,
   listarTodosAgricultores,
-  listarProdutosAtivos,
-  listarFuncionariosOpcoes
+  listarProdutosAtivos
 } from './recebimentos.service.js';
 import { abrirFormularioRecebimento } from './recebimentos.form.js';
 import { abrirDetalheRecebimento } from './recebimentos.detalhe.js';
@@ -40,7 +44,6 @@ export function renderizarRecebimentos() {
 
   let agricultoresPromise = null;
   let produtosPromise = null;
-  let funcionariosPromise = null;
 
   const busca = criarSearchField({
     rotulo: 'Pesquisar recebimentos',
@@ -91,7 +94,7 @@ export function renderizarRecebimentos() {
       alinhamento: 'fim',
       formatar: (linha) => {
         const resumo = resumoTotais(linha);
-        return resumo.temItens ? formatarQuantidade(resumo.kg, { unidade: 'kg' }) : '—';
+        return resumo.temItens ? resumo.kgFormatado : '—';
       }
     },
     {
@@ -100,7 +103,7 @@ export function renderizarRecebimentos() {
       alinhamento: 'fim',
       formatar: (linha) => {
         const resumo = resumoTotais(linha);
-        return resumo.temItens ? formatarBRL(resumo.valor) : '—';
+        return resumo.temItens ? formatarCentavosBRL(resumo.valorCentavos) : '—';
       }
     },
     {
@@ -167,22 +170,17 @@ export function renderizarRecebimentos() {
     substituirConteudo(areaLista, [tabela.elemento, paginacaoWrap]);
   }
 
-  function ehNumero(valor) {
-    return valor !== null && valor !== undefined && Number.isFinite(Number(valor));
-  }
-
   function resumoTotais(linha) {
     const itens = Array.isArray(linha.itens) ? linha.itens : [];
-    return itens.reduce(
-      (acumulado, item) => {
-        const quantidade = ehNumero(item.quantidadeKg) ? Number(item.quantidadeKg) : 0;
-        const preco = ehNumero(item.precoPraticado) ? Number(item.precoPraticado) : 0;
-        acumulado.kg += quantidade;
-        acumulado.valor += quantidade * preco;
-        return acumulado;
-      },
-      { kg: 0, valor: 0, temItens: itens.length > 0 }
-    );
+    return {
+      kg: calcularTotalQuantidadeKg(itens.map((item) => item.quantidadeKg)),
+      kgFormatado: formatarTotalQuantidadeKg(itens.map((item) => item.quantidadeKg)),
+      valorCentavos: calcularTotalCentavos(itens.map((item) => ({
+        quantidadeKg: item.quantidadeKg,
+        precoPraticado: item.precoPraticado
+      }))),
+      temItens: itens.length > 0
+    };
   }
 
   function temFiltros() {
@@ -318,30 +316,23 @@ export function renderizarRecebimentos() {
     return produtosPromise;
   }
 
-  function carregarFuncionarios() {
-    if (!funcionariosPromise) {
-      funcionariosPromise = listarFuncionariosOpcoes().catch((erro) => {
-        funcionariosPromise = null;
-        throw erro;
-      });
-    }
-    return funcionariosPromise;
-  }
-
   async function abrirNova() {
     try {
-      const [agricultores, produtos, funcionarios] = await Promise.all([
+      const [agricultores, produtos] = await Promise.all([
         carregarAgricultores(),
-        carregarProdutos(),
-        carregarFuncionarios()
+        carregarProdutos()
       ]);
 
       abrirFormularioRecebimento({
         agricultores,
         produtos,
-        funcionarios,
-        aoSalvo: () => {
-          mostrarToast('Recebimento registrado.');
+        usuario: getCurrentUser(),
+        aoSalvo: (criado) => {
+          const responsavel = criado && criado.registradoPor && criado.registradoPor.nome;
+          mostrarToast(responsavel
+            ? `Recebimento registrado por ${responsavel}.`
+            : 'Recebimento registrado.');
+          abrirDetalheRecebimento(criado);
           carregar();
         }
       });

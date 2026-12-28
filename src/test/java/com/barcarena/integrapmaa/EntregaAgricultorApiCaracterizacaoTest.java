@@ -724,6 +724,63 @@ class EntregaAgricultorApiCaracterizacaoTest {
 
             assertThat(entregaAgricultorRepository.count()).isEqualTo(1);
         }
+
+        @Test
+        @DisplayName("payload da SPA com referencias apenas por id cria o recebimento")
+        void payloadDaSpaComReferenciasPorId() throws Exception {
+            Map<String, Object> corpo = new LinkedHashMap<>();
+            corpo.put("agricultor", Map.of("id", maria.getId()));
+            corpo.put("dataEntrega", "2026-05-10");
+            corpo.put("itens", List.of(Map.of(
+                    "produto", Map.of("id", macaxeira.getId()),
+                    "quantidadeKg", 10.0)));
+
+            JsonNode criado = cadastrar(corpo, atendente);
+
+            assertThat(campos(criado))
+                    .containsExactlyInAnyOrder("id", "agricultor", "registradoPor", "dataEntrega", "itens");
+            assertThat(criado.get("agricultor").get("id").asLong()).isEqualTo(maria.getId());
+            assertThat(criado.get("itens").get(0).get("produto").get("id").asLong())
+                    .isEqualTo(macaxeira.getId());
+            assertThat(criado.get("itens").get(0).get("quantidadeKg").asDouble()).isEqualTo(10.0);
+            assertThat(criado.get("registradoPor").get("id").asLong()).isEqualTo(atendente.getId());
+            assertThat(entregaAgricultorRepository.count()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("propriedades internas da entidade enviadas no payload sao ignoradas")
+        void propriedadesInternasDoPayloadSaoIgnoradas() throws Exception {
+            Map<String, Object> itemComInternos = new LinkedHashMap<>();
+            itemComInternos.put("id", 424242L);
+            itemComInternos.put("produto", Map.of(
+                    "id", macaxeira.getId(),
+                    "nome", "Produto Adulterado",
+                    "precoKg", 999.99,
+                    "ativo", false));
+            itemComInternos.put("quantidadeKg", 10.0);
+            itemComInternos.put("precoPraticado", 999.99);
+
+            Map<String, Object> corpo = new LinkedHashMap<>();
+            corpo.put("id", 777L);
+            corpo.put("agricultor", Map.of(
+                    "id", maria.getId(),
+                    "nome", "Agricultora Adulterada",
+                    "cpf", "00000000000"));
+            corpo.put("dataEntrega", "2026-05-10");
+            corpo.put("itens", List.of(itemComInternos));
+            corpo.put("registradoPor", Map.of("id", administrador.getId()));
+
+            JsonNode criado = cadastrar(corpo, atendente);
+
+            assertThat(criado.get("id").asLong()).isNotEqualTo(777L);
+            assertThat(criado.get("agricultor").get("nome").asText()).isEqualTo("Maria da Silva");
+            assertThat(criado.get("registradoPor").get("id").asLong()).isEqualTo(atendente.getId());
+            assertThat(criado.get("itens").get(0).get("id").asLong()).isNotEqualTo(424242L);
+
+            EntregaAgricultor salva = buscarEntrega(criado.get("id").asLong());
+            assertThat(salva.getItens().get(0).getPrecoPraticado()).isEqualByComparingTo("4.50");
+            assertThat(salva.getItens().get(0).getProduto().getNome()).isEqualTo("Macaxeira");
+        }
     }
 
     // ------------------------------------------------------------ C. exclusao

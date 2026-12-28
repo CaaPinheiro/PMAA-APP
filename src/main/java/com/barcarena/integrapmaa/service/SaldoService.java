@@ -18,7 +18,8 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.math.BigDecimal;
 
 /**
@@ -46,29 +47,40 @@ public class SaldoService {
         Agricultor agricultor = agricultorService.buscarPorId(agricultorId);
         List<EntregaAgricultor> entregas =
                 entregaRepository.buscarPorAgricultorNoPeriodo(agricultorId, mes, ano);
-        return montar(agricultor, mes, ano, entregas);
+        Pagamento pagamento = pagamentoRepository
+                .findByAgricultorIdAndMesReferenciaAndAnoReferencia(agricultorId, mes, ano)
+                .orElse(null);
+        return montar(agricultor, mes, ano, entregas, pagamento);
     }
 
     /** Saldo de todos os agricultores que entregaram no periodo. */
     public List<SaldoMensal> calcularTodos(int mes, int ano) {
         validarPeriodo(mes, ano);
 
+        Map<Long, Pagamento> pagamentosPorAgricultor = pagamentoRepository
+                .findByAnoReferenciaAndMesReferencia(ano, mes).stream()
+                .collect(Collectors.toMap(
+                        pagamento -> pagamento.getAgricultor().getId(),
+                        Function.identity(),
+                        (primeiro, duplicado) -> primeiro));
+
         Map<Long, List<EntregaAgricultor>> porAgricultor = new LinkedHashMap<>();
-        for (EntregaAgricultor entrega : entregaRepository.buscarPorPeriodo(mes, ano)) {
+        for (EntregaAgricultor entrega : entregaRepository.buscarPorPeriodoComItens(mes, ano)) {
             porAgricultor.computeIfAbsent(entrega.getAgricultor().getId(), k -> new ArrayList<>())
                          .add(entrega);
         }
 
         List<SaldoMensal> saldos = new ArrayList<>();
         porAgricultor.forEach((id, entregas) ->
-                saldos.add(montar(entregas.get(0).getAgricultor(), mes, ano, entregas)));
+                saldos.add(montar(entregas.get(0).getAgricultor(), mes, ano, entregas,
+                        pagamentosPorAgricultor.get(id))));
 
         saldos.sort(Comparator.comparing(SaldoMensal::agricultorNome, String.CASE_INSENSITIVE_ORDER));
         return saldos;
     }
 
     private SaldoMensal montar(Agricultor agricultor, int mes, int ano,
-                               List<EntregaAgricultor> entregas) {
+                               List<EntregaAgricultor> entregas, Pagamento pagamento) {
 
         Map<ChaveAgrupamento, BigDecimal> quantidades = new LinkedHashMap<>();
         Map<ChaveAgrupamento, BigDecimal> subtotais = new LinkedHashMap<>();
@@ -111,9 +123,6 @@ public class SaldoService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add)
                 .setScale(PrecisaoDecimal.ESCALA_MONETARIA);
 
-        Optional<Pagamento> pagamento = pagamentoRepository
-                .findByAgricultorIdAndMesReferenciaAndAnoReferencia(agricultor.getId(), mes, ano);
-
         return new SaldoMensal(
                 agricultor.getId(),
                 agricultor.getNome(),
@@ -124,8 +133,8 @@ public class SaldoService {
                 itens,
                 quantidadeTotal,
                 valorTotal,
-                pagamento.isPresent(),
-                pagamento.map(Pagamento::getDataPagamento).orElse(null)
+                pagamento != null,
+                pagamento == null ? null : pagamento.getDataPagamento()
         );
     }
 

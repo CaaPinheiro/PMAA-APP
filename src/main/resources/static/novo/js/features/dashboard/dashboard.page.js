@@ -27,23 +27,20 @@ export function renderizarDashboard() {
 
   const botaoImprimir = el('button', {
     type: 'button',
-    class: 'icon-btn',
+    class: 'btn btn--primary dashboard-imprimir',
     'aria-label': 'Imprimir visão geral',
     title: 'Imprimir',
-    html: icone('imprimir'),
     onClick: () => window.print()
-  });
+  }, [
+    el('span', { class: 'icone', html: icone('imprimir'), 'aria-hidden': 'true' })
+  ]);
 
   const cabecalho = criarPageHeader({
     titulo: 'Visão geral',
     descricao: 'Carregando período...',
-    acoes: [botaoImprimir]
+    acoes: [periodo.elemento, botaoImprimir]
   });
   const descricao = cabecalho.querySelector('.page-description');
-
-  const filtro = el('div', { class: 'dashboard-filtro', 'data-print-hidden': '' }, [
-    periodo.elemento
-  ]);
 
   const status = el('p', {
     class: 'dashboard-status',
@@ -96,7 +93,7 @@ export function renderizarDashboard() {
     [status, avisoIndisponiveis, gridIndicadores, tabelas]
   );
 
-  const raiz = el('div', { class: 'dashboard' }, [cabecalho, filtro, erroGeral, resultados]);
+  const raiz = el('div', { class: 'dashboard' }, [cabecalho, erroGeral, resultados]);
 
   function criarCards(resumo = null) {
     return [
@@ -150,19 +147,6 @@ export function renderizarDashboard() {
           chave: 'data',
           rotulo: 'Data',
           formatar: (linha) => formatarData(linha.data)
-        },
-        {
-          chave: 'acao',
-          rotulo: 'Ação',
-          alinhamento: 'fim',
-          classe: 'dashboard-tabela__acao',
-          formatar: () => el('a', {
-            class: 'btn btn--ghost btn--sm',
-            href: urlNotas(caminhoNotas),
-            'data-nav': '',
-            'aria-label': rotuloAcao,
-            text: 'Ver mais'
-          })
         }
       ],
       rotuloCarregando,
@@ -170,11 +154,23 @@ export function renderizarDashboard() {
       carregando: true
     });
 
+    const botaoVerMais = el('a', {
+      class: 'btn btn--primary',
+      href: urlNotas(caminhoNotas),
+      'data-nav': '',
+      'aria-label': rotuloAcao,
+      text: 'Ver mais'
+    });
+
     return {
       tabela,
+      atualizarLink: () => {
+        botaoVerMais.href = urlNotas(caminhoNotas);
+      },
       cartao: el('section', { class: 'card dashboard-tabela' }, [
         el('h2', { class: 'card__title', text: titulo }),
-        tabela.elemento
+        tabela.elemento,
+        el('div', { class: 'dashboard-tabela__acoes', 'data-print-hidden': '' }, [botaoVerMais])
       ])
     };
   }
@@ -219,6 +215,8 @@ export function renderizarDashboard() {
     dadosAtuais = resumo;
     periodoAtual = { mes, ano };
     periodo.definirPeriodo(mes, ano);
+    entregues.atualizarLink();
+    recebidos.atualizarLink();
     if (descricao) {
       descricao.textContent = 'Indicadores de ' + nomeDoMes(mes) + ' de ' + ano + '.';
     }

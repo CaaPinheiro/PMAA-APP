@@ -1,15 +1,27 @@
 import { apiGet, apiPost, apiDelete } from '../../../core/api-client.js';
 
+export const TAMANHO_PAGINA = 10;
+
 /**
- * Lista as entregas em ordem definida pelo backend, com filtro opcional.
- * @param {string|number} [beneficiarioId]
- * @param {{ signal?: AbortSignal }} [opcoes]
+ * Consulta a página resumida de entregas; filtros, pesquisa e ordenação são
+ * aplicados pelo backend.
+ * @param {{ beneficiarioId?: string|number, q?: string, page?: number, size?: number, signal?: AbortSignal }} [opcoes]
  */
-export function listarEntregasCesta(beneficiarioId = '', { signal } = {}) {
-  const parametros = new URLSearchParams();
+export function listarEntregasCesta({
+  beneficiarioId = '',
+  q = '',
+  page = 0,
+  size = TAMANHO_PAGINA,
+  signal
+} = {}) {
+  const parametros = new URLSearchParams({
+    page: String(page),
+    size: String(size)
+  });
   if (beneficiarioId) parametros.set('beneficiarioId', String(beneficiarioId));
-  const query = parametros.toString();
-  return apiGet('/entregas-cesta' + (query ? '?' + query : ''), { signal });
+  const termo = q.trim();
+  if (termo) parametros.set('q', termo);
+  return apiGet('/entregas-cesta?' + parametros.toString(), { signal });
 }
 
 /** @param {number|string} id */

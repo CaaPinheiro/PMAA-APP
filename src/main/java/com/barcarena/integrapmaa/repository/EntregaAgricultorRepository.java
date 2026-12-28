@@ -33,6 +33,22 @@ public interface EntregaAgricultorRepository extends JpaRepository<EntregaAgricu
            "ORDER BY e.agricultor.nome, e.dataEntrega")
     List<EntregaAgricultor> buscarPorPeriodo(@Param("mes") int mes, @Param("ano") int ano);
 
+    /**
+     * Entregas do periodo já com itens, produtos, agricultor e responsável
+     * carregados, usada pela consolidação de saldos para evitar consultas por
+     * entrega.
+     */
+    @Query("""
+            select distinct e from EntregaAgricultor e
+            left join fetch e.itens i
+            left join fetch i.produto
+            left join fetch e.agricultor
+            left join fetch e.registradoPor
+            where MONTH(e.dataEntrega) = :mes AND YEAR(e.dataEntrega) = :ano
+            order by e.agricultor.nome, e.dataEntrega
+            """)
+    List<EntregaAgricultor> buscarPorPeriodoComItens(@Param("mes") int mes, @Param("ano") int ano);
+
     /** Indica se ha recebimento no periodo, usado para o periodo inicial do Dashboard. */
     @Query("SELECT CASE WHEN COUNT(e) > 0 THEN true ELSE false END FROM EntregaAgricultor e " +
            "WHERE MONTH(e.dataEntrega) = :mes AND YEAR(e.dataEntrega) = :ano")
@@ -91,6 +107,7 @@ public interface EntregaAgricultorRepository extends JpaRepository<EntregaAgricu
             left join fetch i.produto
             left join fetch e.agricultor a
             left join fetch a.produtosFornecidos
+            left join fetch e.registradoPor
             where e.id in :ids
             """)
     List<EntregaAgricultor> buscarComItensPorIds(@Param("ids") Collection<Long> ids);
@@ -101,6 +118,7 @@ public interface EntregaAgricultorRepository extends JpaRepository<EntregaAgricu
             left join fetch i.produto
             left join fetch e.agricultor a
             left join fetch a.produtosFornecidos
+            left join fetch e.registradoPor
             where e.id = :id
             """)
     Optional<EntregaAgricultor> buscarComDetalhesPorId(@Param("id") Long id);

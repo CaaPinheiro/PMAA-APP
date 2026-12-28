@@ -2,6 +2,7 @@ import { el, substituirConteudo } from '../../../shared/utils/dom.js';
 import { criarPageHeader } from '../../../layout/page-header.js';
 import { criarDataTable } from '../../../shared/components/data-table.js';
 import { criarSearchField } from '../../../shared/components/search-field.js';
+import { criarPagination } from '../../../shared/components/pagination.js';
 import { criarListState } from '../../../shared/components/list-state.js';
 import { criarActionMenu } from '../../../shared/components/action-menu.js';
 import { confirmarAcao } from '../../../shared/components/confirm-dialog.js';
@@ -13,18 +14,17 @@ import { listarProdutos } from '../../produtos/produtos.service.js';
 import {
   buscarEntregaCesta,
   excluirEntregaCesta,
-  listarEntregasCesta
+  listarEntregasCesta,
+  TAMANHO_PAGINA
 } from './entregas-cesta.service.js';
 import { abrirFormularioEntregaCesta } from './entregas-cesta.form.js';
 import { abrirComprovanteEntregaCesta } from './entregas-cesta.comprovante.js';
 
 /** Página de Entregas / Notas diárias. */
 export function renderizarEntregasCesta() {
-  const estado = { busca: '', entregas: [] };
+  const estado = { busca: '', page: 0, size: TAMANHO_PAGINA, ultimoTamanho: 0 };
   let sequencia = 0;
   let controlador = null;
-  let carregando = true;
-  let erroCarregamento = false;
   let aberturaFormulario = null;
   let formularioAberto = false;
 
@@ -33,10 +33,28 @@ export function renderizarEntregasCesta() {
     placeholder: 'Buscar por entidade ou responsável',
     aoBuscar: (texto) => {
       estado.busca = texto;
-      atualizarTabela();
+      estado.page = 0;
+      carregar();
     }
   });
-  const areaLista = el('div', { class: 'entregas-cesta__lista' });
+  const paginacao = criarPagination({
+    pagina: 0,
+    totalPaginas: 0,
+    totalElementos: 0,
+    tamanho: estado.size,
+    tamanhos: [10, 20, 50, 100],
+    aoMudar: (numero) => {
+      estado.page = numero;
+      carregar();
+    },
+    aoMudarTamanho: (tamanho) => {
+      estado.size = tamanho;
+      estado.page = 0;
+      carregar();
+    }
+  });
+  const paginacaoWrap = el('div', { class: 'entregas-cesta__paginacao' }, [paginacao.elemento]);
+  const areaLista = el('div', { class: 'entregas-cesta__lista' }, [paginacaoWrap]);
   const tabela = criarDataTable({
     colunas: [
       { chave: 'dataEntrega', rotulo: 'Data da entrega', formatar: (linha) => formatarData(linha.dataEntrega) },
@@ -52,13 +70,13 @@ export function renderizarEntregasCesta() {
         chave: 'itens',
         rotulo: 'Itens',
         alinhamento: 'fim',
-        formatar: (linha) => String(Array.isArray(linha.itens) ? linha.itens.length : 0)
+        formatar: (linha) => String(linha.quantidadeItens ?? 0)
       },
       {
         chave: 'totalKg',
         rotulo: 'Total (kg)',
         alinhamento: 'fim',
-        formatar: (linha) => formatarQuantidade(somarKg(linha.itens), { unidade: 'kg' })
+        formatar: (linha) => formatarQuantidade(linha.totalKg, { unidade: 'kg' })
       },
       {
         chave: 'registradoPor',
@@ -113,28 +131,54 @@ export function renderizarEntregasCesta() {
 
   carregar();
 
+  function montarLista() {
+    substituirConteudo(areaLista, [tabela.elemento, paginacaoWrap]);
+  }
+
   async function carregar() {
     if (controlador) controlador.abort();
     controlador = new AbortController();
     const atual = ++sequencia;
-    carregando = true;
-    erroCarregamento = false;
     tabela.atualizar({ carregando: true });
-    substituirConteudo(areaLista, tabela.elemento);
+    montarLista();
     try {
-      const resultado = await listarEntregasCesta('', { signal: controlador.signal });
+      const resultado = await listarEntregasCesta({
+        q: estado.busca,
+        page: estado.page,
+        size: estado.size,
+        signal: controlador.signal
+      });
       if (atual !== sequencia) return;
-      if (!Array.isArray(resultado)) {
-        throw new Error('A resposta da lista de entregas é inválida.');
+      if (!resultado || !Array.isArray(resultado.content)) {
+        throw new Error('A resposta paginada das entregas é inválida.');
       }
-      estado.entregas = resultado;
-      carregando = false;
-      atualizarTabela();
+      if (resultado.totalPages > 0 && estado.page >= resultado.totalPages) {
+        estado.page = resultado.totalPages - 1;
+        carregar();
+        return;
+      }
+      const linhas = resultado.content;
+      estado.page = resultado.totalPages === 0 ? 0 : resultado.page;
+      estado.size = resultado.size;
+      estado.ultimoTamanho = linhas.length;
+      tabela.atualizar({
+        linhas,
+        carregando: false,
+        vazio: estado.busca
+          ? 'Nenhuma entrega corresponde à pesquisa.'
+          : 'Nenhuma entrega registrada.',
+        detalheVazio: estado.busca ? 'Tente outro termo ou limpe a pesquisa.' : null
+      });
+      paginacao.atualizar({
+        pagina: resultado.page,
+        totalPaginas: resultado.totalPages,
+        totalElementos: resultado.totalElements,
+        tamanho: resultado.size
+      });
+      montarLista();
     } catch (erro) {
       if (erro && erro.name === 'AbortError') return;
       if (atual !== sequencia) return;
-      carregando = false;
-      erroCarregamento = true;
       substituirConteudo(areaLista, criarListState({
         estado: 'erro',
         mensagem: 'Não foi possível carregar as entregas.',
@@ -142,31 +186,6 @@ export function renderizarEntregasCesta() {
         aoTentarNovamente: carregar
       }));
     }
-  }
-
-  function atualizarTabela() {
-    if (carregando || erroCarregamento) return;
-
-    const termo = normalizarBusca(estado.busca);
-    const entregas = estado.entregas.filter((entrega) => {
-      const campos = [
-        entrega.beneficiario && entrega.beneficiario.nome,
-        entrega.beneficiario && entrega.beneficiario.responsavel
-      ];
-      return campos.some((valor) =>
-        normalizarBusca(valor).includes(termo)
-      );
-    });
-
-    tabela.atualizar({
-      linhas: entregas,
-      carregando: false,
-      vazio: estado.busca
-        ? 'Nenhuma entrega corresponde à pesquisa.'
-        : 'Nenhuma entrega registrada.',
-      detalheVazio: estado.busca ? 'Tente outro termo ou limpe a pesquisa.' : null
-    });
-    substituirConteudo(areaLista, tabela.elemento);
   }
 
   async function abrirNova() {
@@ -254,6 +273,7 @@ export function renderizarEntregasCesta() {
     });
     if (!confirmado) return;
     mostrarToast('Entrega excluída.');
+    if (estado.ultimoTamanho <= 1 && estado.page > 0) estado.page -= 1;
     await carregar();
   }
 
@@ -267,19 +287,4 @@ function validarArray(nome) {
     }
     return resposta;
   };
-}
-
-function somarKg(itens) {
-  if (!Array.isArray(itens)) return 0;
-  return itens.reduce((total, item) => {
-    const quantidade = Number(item.quantidadeKg);
-    return Number.isFinite(quantidade) ? total + quantidade : total;
-  }, 0);
-}
-
-function normalizarBusca(valor) {
-  return String(valor || '')
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLocaleLowerCase('pt-BR');
 }

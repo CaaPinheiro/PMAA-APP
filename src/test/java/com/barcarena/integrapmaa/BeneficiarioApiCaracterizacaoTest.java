@@ -19,12 +19,16 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = {
@@ -119,6 +123,142 @@ class BeneficiarioApiCaracterizacaoTest {
         assertThat(colunaExiste("beneficiarios", "cidade")).isTrue();
         assertThat(colunaExiste("beneficiarios", "uf")).isTrue();
         assertThat(colunaExiste("beneficiarios", "cep")).isTrue();
+    }
+
+    @Test
+    void cadastroConsultaEListagemExpoemOContratoSemCamposInternos() throws Exception {
+        JsonNode criado = objectMapper.readTree(
+                respostaCriacao(payload("Rua A", "10", "Casa 1", "Centro", "Barcarena", "PA", "68447000")));
+        long id = criado.get("id").asLong();
+
+        JsonNode consultado = objectMapper.readTree(mockMvc.perform(get("/api/beneficiarios/" + id)
+                        .header("Authorization", bearer()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
+
+        JsonNode listagem = objectMapper.readTree(mockMvc.perform(get("/api/beneficiarios")
+                        .header("Authorization", bearer()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
+
+        assertContratoBeneficiario(criado);
+        assertContratoBeneficiario(consultado);
+        assertThat(listagem).hasSize(1);
+        assertContratoBeneficiario(listagem.get(0));
+    }
+
+    @Test
+    void cadastroSemCamposObrigatoriosRetorna400SemPersistir() throws Exception {
+        mockMvc.perform(post("/api/beneficiarios")
+                        .header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"responsavel\":\"Maria da Silva\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensagem").value("Nome da entidade e obrigatorio"));
+
+        mockMvc.perform(post("/api/beneficiarios")
+                        .header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Entidade\",\"responsavel\":\"  \"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensagem").value("Responsavel e obrigatorio"));
+
+        assertThat(beneficiarioRepository.count()).isZero();
+    }
+
+    @Test
+    void cadastroComPayloadMinimoAceitaCamposOpcionaisAusentes() throws Exception {
+        JsonNode criado = objectMapper.readTree(respostaCriacao(Map.of(
+                "nome", "Entidade Mínima",
+                "responsavel", "João")));
+
+        assertThat(criado.get("email").isNull()).isTrue();
+        assertThat(criado.get("telefone").isNull()).isTrue();
+        assertThat(criado.get("endereco").isNull()).isTrue();
+        assertThat(criado.get("publicoAtendido")).hasSize(0);
+        assertThat(criado.get("refeicoesOfertadas")).hasSize(0);
+    }
+
+    @Test
+    void cadastroIgnoraPropriedadesInternasEnviadasNoPayload() throws Exception {
+        Map<String, Object> requisicao = new java.util.LinkedHashMap<>(
+                payload("Rua A", "10", "Casa 1", "Centro", "Barcarena", "PA", "68447000"));
+        requisicao.put("id", 999);
+        requisicao.put("ativo", false);
+        requisicao.put("versaoSessao", 42);
+
+        JsonNode criado = objectMapper.readTree(respostaCriacao(requisicao));
+
+        assertThat(criado.get("id").asLong()).isNotEqualTo(999L);
+        assertThat(criado.get("ativo").asBoolean()).isTrue();
+        Beneficiario persistido = beneficiarioRepository.findById(criado.get("id").asLong()).orElseThrow();
+        assertThat(persistido.isAtivo()).isTrue();
+    }
+
+    @Test
+    void edicaoIgnoraPropriedadesInternasEPreservaSituacao() throws Exception {
+        long id = objectMapper.readTree(
+                respostaCriacao(payload("Rua A", "10", "Casa 1", "Centro", "Barcarena", "PA", "68447000")))
+                .get("id").asLong();
+
+        Map<String, Object> requisicao = new java.util.LinkedHashMap<>(
+                payload("Rua B", "22", "Apto 3", "Vila Nova", "Abaetetuba", "PA", "68440000"));
+        requisicao.put("id", id + 1000);
+        requisicao.put("ativo", false);
+        requisicao.put("versaoSessao", 7);
+
+        JsonNode atualizado = objectMapper.readTree(mockMvc.perform(put("/api/beneficiarios/" + id)
+                        .header("Authorization", bearer())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(requisicao)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
+
+        assertThat(atualizado.get("id").asLong()).isEqualTo(id);
+        assertThat(atualizado.get("ativo").asBoolean()).isTrue();
+        assertThat(beneficiarioRepository.findById(id).orElseThrow().isAtivo()).isTrue();
+    }
+
+    @Test
+    void cadastroAceitaPayloadDoFrontendLegadoComEnderecoParcial() throws Exception {
+        JsonNode criado = objectMapper.readTree(respostaCriacao(Map.of(
+                "nome", "Entidade Legado",
+                "responsavel", "Antonio",
+                "telefone", "91988887777",
+                "email", "legado@exemplo.com",
+                "endereco", Map.of(
+                        "bairroComunidade", "Centro",
+                        "cidade", "Barcarena",
+                        "uf", "PA"),
+                "publicoAtendido", new String[]{"SETE_A_QUINZE"},
+                "refeicoesOfertadas", new String[]{"JANTAR"})));
+
+        JsonNode endereco = criado.get("endereco");
+        assertThat(endereco.get("bairroComunidade").asText()).isEqualTo("Centro");
+        assertThat(endereco.get("cidade").asText()).isEqualTo("Barcarena");
+        assertThat(endereco.get("uf").asText()).isEqualTo("PA");
+        assertThat(endereco.get("logradouro").isNull()).isTrue();
+    }
+
+    private void assertContratoBeneficiario(JsonNode beneficiario) {
+        assertThat(campos(beneficiario)).containsExactlyInAnyOrder(
+                "id", "nome", "responsavel", "email", "telefone",
+                "endereco", "publicoAtendido", "refeicoesOfertadas", "ativo");
+        assertThat(beneficiario.has("hibernateLazyInitializer")).isFalse();
+        assertThat(beneficiario.get("ativo").asBoolean()).isTrue();
+        assertThat(beneficiario.get("publicoAtendido")).hasSize(1);
+        assertThat(beneficiario.get("publicoAtendido").get(0).asText()).isEqualTo("ZERO_A_SEIS");
+        assertThat(beneficiario.get("refeicoesOfertadas")).hasSize(1);
+        assertThat(beneficiario.get("refeicoesOfertadas").get(0).asText()).isEqualTo("ALMOCO");
+        assertThat(campos(beneficiario.get("endereco"))).containsExactlyInAnyOrder(
+                "logradouro", "numero", "complemento", "bairroComunidade", "cidade", "uf", "cep");
+    }
+
+    private List<String> campos(JsonNode node) {
+        List<String> nomes = new ArrayList<>();
+        Iterator<String> iterator = node.fieldNames();
+        iterator.forEachRemaining(nomes::add);
+        return nomes;
     }
 
     private String respostaCriacao(Map<String, Object> payload) throws Exception {

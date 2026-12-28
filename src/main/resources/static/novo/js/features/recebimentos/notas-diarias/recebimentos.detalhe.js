@@ -3,22 +3,30 @@ import { abrirModal } from '../../../shared/components/modal.js';
 import { criarItensNota } from '../../../shared/components/itens-nota.js';
 import { formatarDocumento, textoOuTraco } from '../../../shared/utils/formatters.js';
 import { formatarData } from '../../../shared/utils/dates.js';
+import { abrirComprovanteRecebimento } from './recebimentos.comprovante.js';
+import {
+  calcularSubtotalCentavos,
+  calcularTotalCentavos,
+  formatarCentavosBRL,
+  formatarPrecoBRL,
+  formatarQuantidadeKg3,
+  formatarTotalQuantidadeKg
+} from './recebimentos.calculos.js';
 
 export function abrirDetalheRecebimento(recebimento) {
   const agricultor = recebimento.agricultor || {};
   const responsavel = recebimento.registradoPor;
 
-  const itens = (recebimento.itens || []).map((item) => {
-    const quantidade = Number(item.quantidadeKg);
-    const preco = Number(item.precoPraticado);
+  const itensOriginais = recebimento.itens || [];
+  const itens = itensOriginais.map((item) => {
+    const subtotalCentavos = calcularSubtotalCentavos(item.quantidadeKg, item.precoPraticado);
     return {
       produto: item.produto ? item.produto.nome : 'Produto removido',
-      quantidade: Number.isFinite(quantidade) ? quantidade : null,
+      quantidade: item.quantidadeKg,
       unidade: 'kg',
-      valorUnitario: Number.isFinite(preco) ? preco : null,
-      subtotal: Number.isFinite(quantidade) && Number.isFinite(preco)
-        ? Number((quantidade * preco).toFixed(2))
-        : null
+      quantidadeFormatada: formatarQuantidadeKg3(item.quantidadeKg),
+      valorUnitarioFormatado: formatarPrecoBRL(item.precoPraticado),
+      subtotalFormatado: formatarCentavosBRL(subtotalCentavos)
     };
   });
 
@@ -38,6 +46,11 @@ export function abrirDetalheRecebimento(recebimento) {
       itens,
       exibirValores: true,
       rotuloTotal: 'Total geral',
+      totalQuantidadeFormatado: formatarTotalQuantidadeKg(itensOriginais.map((item) => item.quantidadeKg)),
+      totalValorFormatado: formatarCentavosBRL(calcularTotalCentavos(itensOriginais.map((item) => ({
+        quantidadeKg: item.quantidadeKg,
+        precoPraticado: item.precoPraticado
+      })))),
       mensagemVazio: 'Este recebimento não possui itens.'
     }).elemento
   ]);
@@ -48,6 +61,14 @@ export function abrirDetalheRecebimento(recebimento) {
     largura: 'larga',
     conteudo,
     acoes: [
+      {
+        rotulo: 'Comprovante',
+        variante: 'primaria',
+        aoAcionar: (contexto) => {
+          contexto.fechar();
+          abrirComprovanteRecebimento(recebimento);
+        }
+      },
       {
         rotulo: 'Fechar',
         variante: 'secundaria',

@@ -1,8 +1,15 @@
 import { el, limpar } from '../../../shared/utils/dom.js';
 import { icone } from '../../../layout/icons.js';
 import { formatarBRL } from '../../../shared/utils/money.js';
-import { formatarQuantidade, paraNumero } from '../../../shared/utils/formatters.js';
+import { paraNumero } from '../../../shared/utils/formatters.js';
 import { criarListState } from '../../../shared/components/list-state.js';
+import {
+  calcularSubtotalCentavos,
+  calcularTotalCentavos,
+  calcularTotalQuantidadeKg,
+  formatarCentavosBRL,
+  formatarTotalQuantidadeKg
+} from './recebimentos.calculos.js';
 
 export function criarEditorItens({ produtos = [] } = {}) {
   let proximoUid = 1;
@@ -118,30 +125,29 @@ export function criarEditorItens({ produtos = [] } = {}) {
     if (!linha.refs) return;
 
     const produto = produtoPorId(linha.produtoId);
-    const preco = produto ? Number(produto.precoKg) : null;
-    const quantidade = paraNumero(linha.quantidade);
-    const subtotal = preco !== null && quantidade !== null ? quantidade * preco : null;
+    const subtotalCentavos = produto
+      ? calcularSubtotalCentavos(linha.quantidade, produto.precoKg)
+      : null;
 
-    linha.refs.preco.textContent = formatarBRL(preco);
-    linha.refs.subtotal.textContent = formatarBRL(subtotal);
+    linha.refs.preco.textContent = formatarBRL(produto ? produto.precoKg : null);
+    linha.refs.subtotal.textContent = formatarCentavosBRL(subtotalCentavos);
     atualizarTotais();
   }
 
   function totais() {
-    return linhas.reduce(
-      (acumulado, linha) => {
-        if (linha.produtoId === null) return acumulado;
-        const produto = produtoPorId(linha.produtoId);
-        const preco = produto ? Number(produto.precoKg) : null;
-        const quantidade = paraNumero(linha.quantidade);
-        if (quantidade === null) return acumulado;
-
-        acumulado.kg += quantidade;
-        if (preco !== null) acumulado.valor += quantidade * preco;
-        return acumulado;
-      },
-      { kg: 0, valor: 0 }
-    );
+    const itens = linhas.flatMap((linha) => {
+      const produto = produtoPorId(linha.produtoId);
+      if (!produto || paraNumero(linha.quantidade) === null) return [];
+      return [{
+        quantidadeKg: linha.quantidade,
+        precoPraticado: produto.precoKg
+      }];
+    });
+    return {
+      kg: calcularTotalQuantidadeKg(itens.map((item) => item.quantidadeKg)),
+      kgFormatado: formatarTotalQuantidadeKg(itens.map((item) => item.quantidadeKg)),
+      valorCentavos: calcularTotalCentavos(itens)
+    };
   }
 
   function atualizarTotais() {
@@ -151,9 +157,9 @@ export function criarEditorItens({ produtos = [] } = {}) {
     rodape.appendChild(
       el('tr', { class: 'itens-nota__total' }, [
         el('th', { scope: 'row', text: 'Total' }),
-        el('td', { class: 'is-numeric', text: formatarQuantidade(total.kg, { unidade: 'kg' }) }),
+        el('td', { class: 'is-numeric', text: total.kgFormatado }),
         el('td', {}),
-        el('td', { class: 'is-numeric', text: formatarBRL(total.valor) }),
+        el('td', { class: 'is-numeric', text: formatarCentavosBRL(total.valorCentavos) }),
         el('td', {})
       ])
     );

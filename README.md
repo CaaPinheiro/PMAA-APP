@@ -43,7 +43,7 @@ O sistema implementa integralmente o Quadro 1 do artigo:
 
 | Camada | Tecnologia |
 |---|---|
-| Backend | Java 17 + Spring Boot 3.2.5 |
+| Backend | Java 17 + Spring Boot 3.2.12 |
 | Persistência | Spring Data JPA (Hibernate) |
 | Banco de dados | **H2 embutido** — arquivo local, zero instalação |
 | Segurança | Spring Security + JWT (BCrypt para senhas) |
@@ -58,8 +58,7 @@ O sistema usa **H2 em arquivo**. Na primeira execução cria a pasta `data/` com
 
 - **Backup:** copie a pasta `data/` (ao rodar pelo `.exe`, ela fica dentro de `instalador\Integra PMAA\`)
 - **Zerar tudo:** apague a pasta `data/` — o sistema recria vazio, com o usuário `admin` de novo
-- **Inspecionar as tabelas:** `http://localhost:8080/h2-console`
-  - JDBC URL: `jdbc:h2:file:./data/integrapmaa` · Usuário: `sa` · Senha: em branco
+- **Console do H2:** fica **desabilitado** na configuração padrão (`spring.h2.console.enabled=false` em `application.properties`), por segurança. Para depurar localmente, habilite essa propriedade temporariamente e acesse `http://localhost:8080/h2-console` (JDBC URL `jdbc:h2:file:./data/integrapmaa`, usuário `sa`, senha em branco) — desligue novamente depois.
 
 ---
 
@@ -141,17 +140,31 @@ integra-pmaa/
 |---|---|---|
 | POST | `/api/auth/login` | Público |
 | GET | `/api/auth/me` | Autenticado |
+| POST | `/api/auth/logout` | Autenticado |
 | POST | `/api/auth/trocar-senha` | Autenticado |
 | GET POST PUT DELETE | `/api/agricultores` | Autenticado |
 | GET POST PUT DELETE | `/api/produtos` | Autenticado |
 | GET POST PUT DELETE | `/api/beneficiarios` | Autenticado |
 | GET POST DELETE | `/api/entregas-agricultor` | Autenticado |
 | GET POST DELETE | `/api/entregas-cesta` | Autenticado |
-| GET | `/api/saldos/agricultor/{id}?mes=&ano=` | Autenticado |
+| GET | `/api/saldos/agricultor/{id}?mes=&ano=` | **Administrador** |
+| GET | `/api/saldos?mes=&ano=` | **Administrador** |
 | GET | `/api/relatorios/entregas-agricultores?mes=&ano=` | Autenticado |
 | GET | `/api/relatorios/distribuicao-cestas?mes=&ano=` | Autenticado |
+| GET | `/api/relatorios/resumo?mes=&ano=` | Autenticado |
 | GET POST DELETE | `/api/pagamentos` | **Administrador** |
-| GET POST PUT | `/api/funcionarios` | **Administrador** |
+| POST | `/api/pagamentos/autorizar` | **Administrador** |
+| GET DELETE | `/api/pagamentos/{id}` | **Administrador** |
+| GET POST | `/api/funcionarios` | **Administrador** |
+| GET | `/api/funcionarios/opcoes` | Autenticado |
+| PUT | `/api/funcionarios/{id}` | **Administrador** |
+| PUT | `/api/funcionarios/{id}/alternar-ativo` | **Administrador** |
+| PUT | `/api/funcionarios/{id}/senha` | **Administrador** |
+
+As listagens paginadas (`GET /api/agricultores`, `GET /api/entregas-agricultor` e `GET /api/entregas-cesta`) usam página zero-based, `size` padrão 10 e máximo 100, e devolvem o envelope `{ content, page, size, totalElements, totalPages, first, last }`:
+
+- `/api/entregas-agricultor`: filtros `agricultorId`, `dataInicial`, `dataFinal`, `q`, ordenação `sort`/`direction`.
+- `/api/entregas-cesta`: filtros `beneficiarioId` e `q`.
 
 ---
 

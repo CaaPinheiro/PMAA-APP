@@ -10,6 +10,8 @@ import { icone } from '../../layout/icons.js';
  *   totalPaginas?: number,
  *   totalElementos?: number,
  *   tamanho?: number,
+ *   tamanhos?: number[],
+ *   aoMudarTamanho?: ((tamanho: number) => void)|null,
  *   aoMudar: (pagina: number) => void
  * }} opcoes
  */
@@ -18,6 +20,8 @@ export function criarPagination({
   totalPaginas = 0,
   totalElementos = 0,
   tamanho = 20,
+  tamanhos = [],
+  aoMudarTamanho = null,
   aoMudar
 }) {
   const elemento = el('nav', { class: 'pagination', 'aria-label': 'Paginação' });
@@ -34,6 +38,28 @@ export function criarPagination({
         text: resumo(estado.totalElementos, atual, total, estado.tamanho)
       })
     );
+
+    if (aoMudarTamanho && tamanhos.length > 0) {
+      const seletor = el('select', {
+        class: 'field__control pagination__tamanho-select',
+        'aria-label': 'Registros por página',
+        value: String(estado.tamanho),
+        onChange: (evento) => aoMudarTamanho(Number(evento.currentTarget.value))
+      });
+      tamanhos.forEach((opcao) => {
+        seletor.appendChild(el('option', {
+          value: String(opcao),
+          text: String(opcao)
+        }));
+      });
+      seletor.value = String(estado.tamanho);
+      elemento.appendChild(
+        el('label', { class: 'pagination__tamanho' }, [
+          el('span', { text: 'Por página' }),
+          seletor
+        ])
+      );
+    }
 
     if (total <= 1) return;
 

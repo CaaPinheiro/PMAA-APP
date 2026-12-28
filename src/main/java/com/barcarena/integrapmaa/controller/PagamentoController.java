@@ -2,6 +2,7 @@ package com.barcarena.integrapmaa.controller;
 
 import com.barcarena.integrapmaa.dto.PagamentoResponse;
 import com.barcarena.integrapmaa.model.Pagamento;
+import com.barcarena.integrapmaa.security.FuncionarioAutenticado;
 import com.barcarena.integrapmaa.service.PagamentoService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -11,9 +12,9 @@ import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.security.Principal;
 import java.util.List;
 
 /** Autorizacao de pagamentos - restrito a administradores. */
@@ -45,8 +46,9 @@ public class PagamentoController {
 
     @PostMapping("/autorizar")
     public ResponseEntity<PagamentoResponse> autorizar(@Valid @RequestBody AutorizacaoRequest req,
-                                                       Principal principal) {
-        Pagamento pagamento = service.autorizar(req.agricultorId(), req.mes(), req.ano(), principal.getName());
+                                                       @AuthenticationPrincipal FuncionarioAutenticado funcionario) {
+        Pagamento pagamento = service.autorizar(
+                req.agricultorId(), req.mes(), req.ano(), funcionario.login());
         return ResponseEntity.status(HttpStatus.CREATED).body(
                 PagamentoResponse.de(pagamento));
     }

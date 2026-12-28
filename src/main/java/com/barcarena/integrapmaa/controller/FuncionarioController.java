@@ -1,8 +1,9 @@
 package com.barcarena.integrapmaa.controller;
 
+import com.barcarena.integrapmaa.dto.FuncionarioRespostaDTO;
 import com.barcarena.integrapmaa.dto.FuncionarioResumoDTO;
-import com.barcarena.integrapmaa.model.Funcionario;
 import com.barcarena.integrapmaa.model.enums.Papel;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.barcarena.integrapmaa.security.FuncionarioAutenticado;
 import com.barcarena.integrapmaa.service.FuncionarioService;
 import lombok.RequiredArgsConstructor;
@@ -22,13 +23,18 @@ public class FuncionarioController {
 
     private final FuncionarioService service;
 
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public record NovoFuncionario(String nome, String cargo, String login, String senha, Papel papel) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public record EdicaoFuncionario(String nome, String cargo, Papel papel) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public record NovaSenha(String senha) {}
 
     @GetMapping
-    public List<Funcionario> listar() {
-        return service.listar();
+    public List<FuncionarioRespostaDTO> listar() {
+        return service.listarDTO();
     }
 
     /** Lista minima para selecao (ex.: "Recebido por"); somente funcionarios ativos. */
@@ -38,23 +44,23 @@ public class FuncionarioController {
     }
 
     @PostMapping
-    public ResponseEntity<Funcionario> conceder(@RequestBody NovoFuncionario req) {
-        Funcionario criado = service.conceder(
+    public ResponseEntity<FuncionarioRespostaDTO> conceder(@RequestBody NovoFuncionario req) {
+        FuncionarioRespostaDTO criado = service.concederDTO(
                 req.nome(), req.cargo(), req.login(), req.senha(), req.papel());
         return ResponseEntity.status(HttpStatus.CREATED).body(criado);
     }
 
     @PutMapping("/{id}")
-    public Funcionario editar(@PathVariable Long id,
-                              @RequestBody EdicaoFuncionario req,
-                              @AuthenticationPrincipal FuncionarioAutenticado funcionario) {
-        return service.editar(id, req.nome(), req.cargo(), req.papel(), funcionario.id());
+    public FuncionarioRespostaDTO editar(@PathVariable Long id,
+                                         @RequestBody EdicaoFuncionario req,
+                                         @AuthenticationPrincipal FuncionarioAutenticado funcionario) {
+        return service.editarDTO(id, req.nome(), req.cargo(), req.papel(), funcionario.id());
     }
 
     @PutMapping("/{id}/alternar-ativo")
-    public Funcionario alternarAtivo(@PathVariable Long id,
-                                     @AuthenticationPrincipal FuncionarioAutenticado funcionario) {
-        return service.alternarAtivo(id, funcionario.id());
+    public FuncionarioRespostaDTO alternarAtivo(@PathVariable Long id,
+                                                @AuthenticationPrincipal FuncionarioAutenticado funcionario) {
+        return service.alternarAtivoDTO(id, funcionario.id());
     }
 
     @PutMapping("/{id}/senha")

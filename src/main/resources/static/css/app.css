@@ -324,6 +324,18 @@ body {
     border-radius: 8px; font-size: 14px; background: var(--branco); font-family: inherit;
 }
 
+.paginacao-entregas-cesta {
+    display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+    flex-wrap: wrap; padding: 12px 0; color: var(--texto-suave); font-size: 13px;
+}
+.paginacao-entregas-cesta label { display: flex; align-items: center; gap: 6px; }
+.paginacao-entregas-cesta select {
+    padding: 7px 9px; border: 1px solid var(--borda); border-radius: 8px;
+    background: var(--branco); font: inherit;
+}
+.paginacao-entregas-cesta .btn-secundario { padding: 7px 12px; font-size: 13px; }
+.paginacao-entregas-cesta .btn-secundario:disabled { opacity: .45; cursor: not-allowed; }
+
 /* ===== TOAST ===== */
 #toast-area {
     position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);

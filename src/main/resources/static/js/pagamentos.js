@@ -164,9 +164,9 @@ function comprovantePagamento(id) {
                     <td class="num">${fmtBRL(i.subtotal)}</td>
                 </tr>`).join('');
 
-    abrirDocumento('Comprovante de autorização', `
+            abrirDocumento('Comprovante de pagamento', `
                 <div class="documento">
-                    <h2>COMPROVANTE DE AUTORIZAÇÃO</h2>
+                    <h2>COMPROVANTE DE PAGAMENTO</h2>
                     <div class="org">Integra PMAA – Programa Municipal de Aquisição de Alimentos<br>${ORGAO}</div>
                     <div class="info">
                         <strong>Comprovante nº:</strong> ${String(p.id).padStart(6, '0')}<br>
@@ -189,7 +189,7 @@ function comprovantePagamento(id) {
                             <td class="num">—</td><td class="num">${fmtBRL(p.valorTotal)}</td>
                         </tr></tfoot>
                     </table>
-                    <div class="total">VALOR TOTAL AUTORIZADO: ${fmtBRL(p.valorTotal)}</div>
+                    <div class="total">VALOR TOTAL PAGO: ${fmtBRL(p.valorTotal)}</div>
                     <div class="assinatura"><div class="linha">Assinatura do agricultor(a)</div></div>
                     <div class="assinatura"><div class="linha">Assinatura do responsável pela SEMAS</div></div>
                     ${rodapeDocumento()}
