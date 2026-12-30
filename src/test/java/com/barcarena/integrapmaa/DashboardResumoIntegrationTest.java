@@ -436,6 +436,56 @@ class DashboardResumoIntegrationTest {
                 resumo.get("beneficiariosAtendidos").asInt());
     }
 
+    @Test
+    void anosDoRelatorioListamSomenteAnosComRecebimentos() throws Exception {
+        registrarRecebimento(agricultor, LocalDate.of(2024, 5, 10), 1.0, 5.0);
+        registrarRecebimento(agricultor, LocalDate.of(2024, 8, 10), 2.0, 5.0);
+        registrarRecebimento(agricultor, LocalDate.of(2026, 2, 10), 3.0, 5.0);
+
+        MvcResult resultado = mockMvc.perform(get("/api/relatorios/entregas-agricultores/anos")
+                        .header("Authorization", autorizacao()))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode anos = objectMapper.readTree(resultado.getResponse().getContentAsString());
+
+        assertEquals(2, anos.size());
+        assertEquals(2026, anos.get(0).asInt());
+        assertEquals(2024, anos.get(1).asInt());
+    }
+
+    @Test
+    void anosDoRelatorioFicamVaziosSemRecebimentos() throws Exception {
+        mockMvc.perform(get("/api/relatorios/entregas-agricultores/anos")
+                        .header("Authorization", autorizacao()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void anosDoDashboardIncluemRecebimentosEEntregas() throws Exception {
+        registrarRecebimento(agricultor, LocalDate.of(2024, 5, 10), 1.0, 5.0);
+        registrarEntrega(beneficiario, LocalDate.of(2025, 3, 10), 2.0, 1);
+        registrarEntrega(beneficiario, LocalDate.of(2025, 7, 10), 1.0, 1);
+
+        MvcResult resultado = mockMvc.perform(get("/api/relatorios/anos")
+                        .header("Authorization", autorizacao()))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode anos = objectMapper.readTree(resultado.getResponse().getContentAsString());
+
+        assertEquals(2, anos.size());
+        assertEquals(2025, anos.get(0).asInt());
+        assertEquals(2024, anos.get(1).asInt());
+    }
+
+    @Test
+    void anosDoDashboardFicamVaziosSemMovimentacao() throws Exception {
+        mockMvc.perform(get("/api/relatorios/anos")
+                        .header("Authorization", autorizacao()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
     // -------------------------------------------------------------- helpers
 
     private JsonNode buscarResumo(Integer mes, Integer ano) throws Exception {

@@ -7,6 +7,8 @@ import com.barcarena.integrapmaa.service.RelatorioService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 /** RF08 - Geracao de relatorios. */
 @RestController
 @RequestMapping("/api/relatorios")
@@ -19,6 +21,16 @@ public class RelatorioController {
     public RelatorioEntregasAgricultores entregasAgricultores(@RequestParam int mes,
                                                               @RequestParam int ano) {
         return service.entregasAgricultores(mes, ano);
+    }
+
+    @GetMapping("/entregas-agricultores/anos")
+    public List<Integer> anosEntregasAgricultores() {
+        return service.anosComRecebimentos();
+    }
+
+    @GetMapping("/anos")
+    public List<Integer> anosComMovimentacao() {
+        return service.anosComMovimentacao();
     }
 
     @GetMapping("/distribuicao-cestas")

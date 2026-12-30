@@ -78,6 +78,18 @@ public class RelatorioService {
                 valorTotal);
     }
 
+    public List<Integer> anosComRecebimentos() {
+        return entregaAgricultorRepository.buscarAnosComRegistros();
+    }
+
+    /** Anos com movimentacao (recebimentos ou entregas), usados no Dashboard. */
+    public List<Integer> anosComMovimentacao() {
+        Set<Integer> anos = new TreeSet<>(Comparator.reverseOrder());
+        anos.addAll(entregaAgricultorRepository.buscarAnosComRegistros());
+        anos.addAll(entregaCestaRepository.buscarAnosComRegistros());
+        return new ArrayList<>(anos);
+    }
+
     /** Relatorio da distribuicao de cestas as entidades no mes. */
     public RelatorioDistribuicaoCestas distribuicaoCestas(int mes, int ano) {
         List<EntregaCesta> entregas = entregaCestaRepository.buscarPorPeriodo(mes, ano);

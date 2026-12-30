@@ -174,7 +174,7 @@
 
 .card__title {
   margin-block-end: var(--spacing-4);
-  font-size: var(--font-size-label);
+  font-size: var(--font-size-section-title);
   font-weight: var(--font-weight-semibold);
 }
 
@@ -220,7 +220,7 @@
   border-block-end: var(--border-width) solid var(--color-border);
   background-color: var(--color-background);
   color: var(--color-text-secondary);
-  font-size: 11px;
+  font-size: var(--font-size-label);
   font-weight: var(--font-weight-semibold);
   letter-spacing: 0.06em;
   text-align: start;
@@ -311,7 +311,7 @@
 
 .indicator-card__rotulo {
   color: var(--color-text-secondary);
-  font-size: 11px;
+  font-size: var(--font-size-label);
   font-weight: var(--font-weight-semibold);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -323,7 +323,7 @@
 }
 
 .indicator-card__valor {
-  font-size: 28px;
+  font-size: 36px;
   font-weight: var(--font-weight-bold);
   line-height: 1.2;
 }
@@ -338,7 +338,7 @@
 
 .indicator-card__descricao {
   color: var(--color-text-secondary);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 /* ---------- Estados de lista ---------- */

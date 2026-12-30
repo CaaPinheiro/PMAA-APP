@@ -1,72 +1,25 @@
 import { el, substituirConteudo } from '../../../shared/utils/dom.js';
 import { criarPageHeader } from '../../../layout/page-header.js';
-import { criarIndicatorCard } from '../../../shared/components/indicator-card.js';
 import { criarDataTable } from '../../../shared/components/data-table.js';
 import { criarListState } from '../../../shared/components/list-state.js';
 import { formatarBRL } from '../../../shared/utils/money.js';
-import { formatarData, MESES, nomeDoMes } from '../../../shared/utils/dates.js';
+import { formatarData, nomeDoMes, opcoesDeAno } from '../../../shared/utils/dates.js';
 import { formatarQuantidade } from '../../../shared/utils/formatters.js';
+import { criarPeriodo } from '../../dashboard/dashboard.periodo.js';
+import { listarAnosComRecebimentos } from '../../../shared/services/relatorios.service.js';
 import { buscarRelatorioNotasMensais } from './notas-mensais.service.js';
-
-const ANO_MINIMO = 2000;
-const ANO_MAXIMO = 2100;
-const ORGAO = 'Prefeitura Municipal de Barcarena – PA · Secretaria Municipal de Assistência Social (SEMAS)';
 
 export function renderizarNotasMensais() {
   let sequencia = 0;
   let controlador = null;
   let carregando = false;
 
-  const agora = new Date();
-  const seletorMes = el(
-    'select',
-    {
-      id: 'notas-mensais-mes',
-      class: 'field__control',
-      required: true,
-      onChange: periodoAlterado
-    },
-    MESES.map((mes, indice) => el('option', { value: String(indice + 1), text: mes }))
-  );
-  seletorMes.value = String(agora.getMonth() + 1);
-
-  const seletorAno = el(
-    'select',
-    {
-      id: 'notas-mensais-ano',
-      class: 'field__control',
-      required: true,
-      onChange: periodoAlterado
-    },
-    Array.from({ length: ANO_MAXIMO - ANO_MINIMO + 1 }, (_, indice) => {
-      const ano = String(ANO_MINIMO + indice);
-      return el('option', { value: ano, text: ano });
-    })
-  );
-  seletorAno.value = String(agora.getFullYear());
-
-  const erroPeriodo = el('p', {
-    class: 'field__error notas-mensais__erro-periodo',
-    role: 'alert',
-    hidden: true
+  const periodo = criarPeriodo({
+    idPrefixo: 'notas-mensais-periodo',
+    rotulo: 'Período do relatório',
+    opcoesAno: [],
+    aoAplicar: ({ mes, ano }) => carregarRelatorio(mes, ano)
   });
-  const botaoGerar = el('button', {
-    type: 'submit',
-    class: 'btn btn--primary',
-    text: 'Gerar relatório'
-  });
-  const formulario = el('form', { class: 'notas-mensais__periodo', novalidate: true }, [
-    el('div', { class: 'field notas-mensais__campo' }, [
-      el('label', { class: 'field__label', for: 'notas-mensais-mes', text: 'Mês' }),
-      seletorMes
-    ]),
-    el('div', { class: 'field notas-mensais__campo' }, [
-      el('label', { class: 'field__label', for: 'notas-mensais-ano', text: 'Ano' }),
-      seletorAno
-    ]),
-    botaoGerar,
-    erroPeriodo
-  ]);
 
   const botaoImprimir = el('button', {
     type: 'button',
@@ -89,65 +42,58 @@ export function renderizarNotasMensais() {
   const raiz = el('div', { class: 'notas-mensais' }, [
     cabecalho,
     el('section', { class: 'card notas-mensais__controles', 'data-print-hidden': '' }, [
-      formulario
+      periodo.elemento
     ]),
     resultado
   ]);
 
-  formulario.addEventListener('submit', (evento) => {
-    evento.preventDefault();
-    limparErroPeriodo();
+  substituirConteudo(
+    resultado,
+    criarListState({ estado: 'carregando', mensagem: 'Carregando relatório mensal...' })
+  );
 
-    const periodo = validarPeriodo(seletorMes.value, seletorAno.value);
-    if (!periodo) {
-      mostrarErroPeriodo();
+  async function inicializar() {
+    let opcoesAno;
+    try {
+      opcoesAno = opcoesDeAno(await listarAnosComRecebimentos());
+    } catch (erro) {
+      if (erro && erro.name === 'AbortError') return;
+      resultado.setAttribute('aria-busy', 'false');
+      substituirConteudo(
+        resultado,
+        criarListState({
+          estado: 'erro',
+          mensagem: 'Não foi possível carregar os anos disponíveis.',
+          detalhe: erro && erro.message ? erro.message : null,
+          aoTentarNovamente: () => inicializar()
+        })
+      );
       return;
     }
 
-    carregarRelatorio(periodo.mes, periodo.ano);
-  });
+    const anos = opcoesAno.map((opcao) => Number(opcao.valor));
+    periodo.definirOpcoesAno(opcoesAno);
 
-  function limparErroPeriodo() {
-    erroPeriodo.hidden = true;
-    erroPeriodo.textContent = '';
-    seletorMes.removeAttribute('aria-invalid');
-    seletorAno.removeAttribute('aria-invalid');
-  }
+    if (anos.length === 0) {
+      botaoImprimir.hidden = true;
+      resultado.setAttribute('aria-busy', 'false');
+      substituirConteudo(
+        resultado,
+        criarListState({
+          estado: 'vazio',
+          mensagem: 'Nenhum recebimento registrado.',
+          detalhe: 'Não há recebimentos de agricultores para gerar o relatório.'
+        })
+      );
+      return;
+    }
 
-  function mostrarErroPeriodo() {
-    erroPeriodo.textContent = `Selecione um mês e um ano entre ${ANO_MINIMO} e ${ANO_MAXIMO}.`;
-    erroPeriodo.hidden = false;
-    seletorMes.setAttribute('aria-invalid', 'true');
-    seletorAno.setAttribute('aria-invalid', 'true');
-    botaoImprimir.hidden = true;
-    resultado.setAttribute('aria-busy', 'false');
-    substituirConteudo(
-      resultado,
-      criarListState({
-        estado: 'erro',
-        mensagem: 'Período inválido.',
-        detalhe: erroPeriodo.textContent
-      })
-    );
-  }
-
-  function periodoAlterado() {
-    limparErroPeriodo();
-    sequencia += 1;
-    if (controlador) controlador.abort();
-    controlador = null;
-    carregando = false;
-    botaoGerar.disabled = false;
-    botaoImprimir.hidden = true;
-    resultado.setAttribute('aria-busy', 'false');
-    substituirConteudo(
-      resultado,
-      el('p', {
-        class: 'notas-mensais__instrucao',
-        role: 'status',
-        text: 'Período alterado. Gere o relatório para consultar os recebimentos.'
-      })
-    );
+    const agora = new Date();
+    const anoAtual = agora.getFullYear();
+    const anoInicial = anos.includes(anoAtual) ? anoAtual : anos[0];
+    const mesInicial = agora.getMonth() + 1;
+    periodo.definirPeriodo(mesInicial, anoInicial);
+    carregarRelatorio(mesInicial, anoInicial);
   }
 
   async function carregarRelatorio(mes, ano) {
@@ -155,7 +101,6 @@ export function renderizarNotasMensais() {
     controlador = new AbortController();
     const atual = ++sequencia;
     carregando = true;
-    botaoGerar.disabled = true;
     botaoImprimir.hidden = true;
     resultado.setAttribute('aria-busy', 'true');
     substituirConteudo(
@@ -192,7 +137,6 @@ export function renderizarNotasMensais() {
       if (atual === sequencia) {
         carregando = false;
         controlador = null;
-        botaoGerar.disabled = false;
         resultado.setAttribute('aria-busy', 'false');
       }
     }
@@ -202,43 +146,12 @@ export function renderizarNotasMensais() {
     const agricultores = relatorio.agricultores;
 
     const identificacao = el('header', { class: 'notas-mensais__identificacao' }, [
-      el('p', { class: 'notas-mensais__orgao', text: 'Integra PMAA · Programa Municipal de Aquisição de Alimentos' }),
-      el('p', { class: 'notas-mensais__orgao', text: ORGAO }),
       el('h2', { text: 'Relatório mensal de recebimentos de agricultores' }),
       el('p', {
         class: 'notas-mensais__referencia',
         text: `${nomeDoMes(relatorio.mes)} de ${relatorio.ano}`
       })
     ]);
-
-    const indicadores = el(
-      'section',
-      { class: 'notas-mensais__indicadores', 'aria-label': 'Resumo do período' },
-      [
-        criarIndicatorCard({
-          rotulo: 'Agricultores',
-          valor: relatorio.totalAgricultores,
-          formato: 'numero'
-        }),
-        criarIndicatorCard({
-          rotulo: 'Entregas',
-          valor: relatorio.totalEntregas,
-          formato: 'numero'
-        }),
-        criarIndicatorCard({
-          rotulo: 'Quantidade recebida',
-          valor: relatorio.quantidadeTotalKg,
-          formato: 'quantidade',
-          unidade: 'kg'
-        }),
-        criarIndicatorCard({
-          rotulo: 'Valor total',
-          valor: relatorio.valorTotalGeral,
-          formato: 'moeda',
-          destaque: true
-        })
-      ]
-    );
 
     const secaoProdutos = el('section', { class: 'card notas-mensais__secao' }, [
       el('h2', { class: 'card__title', text: 'Consolidado por produto' })
@@ -278,10 +191,6 @@ export function renderizarNotasMensais() {
 
     substituirConteudo(resultado, [
       identificacao,
-      el('section', { class: 'notas-mensais__resumo' }, [
-        el('h2', { class: 'notas-mensais__titulo-secao', text: 'Resumo do período' }),
-        indicadores
-      ]),
       secaoProdutos,
       secaoAgricultores,
       notaAutorizacao
@@ -389,18 +298,9 @@ export function renderizarNotasMensais() {
     if (!carregando && !botaoImprimir.hidden) window.print();
   }
 
-  const periodoInicial = validarPeriodo(seletorMes.value, seletorAno.value);
-  if (periodoInicial) carregarRelatorio(periodoInicial.mes, periodoInicial.ano);
+  inicializar();
 
   return raiz;
-}
-
-function validarPeriodo(mesValor, anoValor) {
-  const mes = Number(mesValor);
-  const ano = Number(anoValor);
-  if (!Number.isInteger(mes) || mes < 1 || mes > 12) return null;
-  if (!Number.isInteger(ano) || ano < ANO_MINIMO || ano > ANO_MAXIMO) return null;
-  return { mes, ano };
 }
 
 function validarResposta(relatorio) {

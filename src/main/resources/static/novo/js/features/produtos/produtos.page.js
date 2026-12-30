@@ -6,6 +6,7 @@ import { criarDataTable } from '../../shared/components/data-table.js';
 import { criarListState } from '../../shared/components/list-state.js';
 import { criarSearchField } from '../../shared/components/search-field.js';
 import { mostrarToast } from '../../shared/components/toast.js';
+import { icone } from '../../layout/icons.js';
 import { formatarBRL } from '../../shared/utils/money.js';
 import { listarProdutos, desativarProduto } from './produtos.service.js';
 import { abrirFormularioProduto } from './produtos.form.js';
@@ -31,9 +32,11 @@ export function renderizarProdutos() {
       el('button', {
         type: 'button',
         class: 'btn btn--primary',
-        text: 'Novo produto',
         onClick: abrirNovo
-      })
+      }, [
+        el('span', { class: 'icone', html: icone('add'), 'aria-hidden': 'true' }),
+        el('span', { text: 'Novo produto' })
+      ])
     ]
   });
 

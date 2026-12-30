@@ -12,9 +12,8 @@ export const TAMANHO_PAGINA = 10;
  * `api-client`.
  */
 export function listarRecebimentos({
-  agricultorId = '',
-  dataInicial = '',
-  dataFinal = '',
+  mes = null,
+  ano = null,
   q = '',
   page = 0,
   size = TAMANHO_PAGINA,
@@ -31,9 +30,11 @@ export function listarRecebimentos({
 
   const termo = (q || '').trim();
   if (termo) parametros.set('q', termo);
-  if (agricultorId) parametros.set('agricultorId', String(agricultorId));
-  if (dataInicial) parametros.set('dataInicial', dataInicial);
-  if (dataFinal) parametros.set('dataFinal', dataFinal);
+  if (mes !== null && mes !== undefined && mes !== ''
+      && ano !== null && ano !== undefined && ano !== '') {
+    parametros.set('mes', String(mes));
+    parametros.set('ano', String(ano));
+  }
 
   return apiGet('/entregas-agricultor?' + parametros.toString(), { signal });
 }

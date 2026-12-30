@@ -7,6 +7,7 @@ import { criarListState } from '../../../shared/components/list-state.js';
 import { criarActionMenu } from '../../../shared/components/action-menu.js';
 import { confirmarAcao } from '../../../shared/components/confirm-dialog.js';
 import { mostrarToast } from '../../../shared/components/toast.js';
+import { icone } from '../../../layout/icons.js';
 import { formatarData } from '../../../shared/utils/dates.js';
 import { formatarQuantidade, textoOuTraco } from '../../../shared/utils/formatters.js';
 import { listarBeneficiarios } from '../../beneficiarios/beneficiarios.service.js';
@@ -112,9 +113,11 @@ export function renderizarEntregasCesta() {
   const botaoNova = el('button', {
     type: 'button',
     class: 'btn btn--primary',
-    text: 'Registrar entrega',
     onClick: abrirNova
-  });
+  }, [
+    el('span', { class: 'icone', html: icone('add'), 'aria-hidden': 'true' }),
+    el('span', { text: 'Registrar entrega' })
+  ]);
   const raiz = el('div', { class: 'entregas-cesta' }, [
     criarPageHeader({
       titulo: 'Notas diárias',

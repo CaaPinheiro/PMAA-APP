@@ -1,6 +1,7 @@
 package com.barcarena.integrapmaa.config;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.Resource;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
@@ -29,6 +30,15 @@ public class SpaWebConfig implements WebMvcConfigurer {
     private static final String PREFIXO = "/novo";
     private static final String INDICE = "index-novo.html";
 
+    /**
+     * Locais de onde os arquivos da SPA sao servidos. Em producao aponta para
+     * o classpath (arquivos empacotados no jar). No perfil "dev" o
+     * application-dev.properties sobrescreve para a pasta de fontes, assim
+     * editar CSS/JS/HTML nao exige recompilar nem reiniciar.
+     */
+    @Value("${app.spa.static-locations:classpath:/static/novo/}")
+    private String[] locations;
+
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
         registry.addViewController(PREFIXO)
@@ -40,7 +50,7 @@ public class SpaWebConfig implements WebMvcConfigurer {
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         registry.addResourceHandler(PREFIXO + "/**")
-                .addResourceLocations("classpath:/static" + PREFIXO + "/")
+                .addResourceLocations(locations)
                 .resourceChain(false)
                 .addResolver(new FallbackSpaResolver());
     }

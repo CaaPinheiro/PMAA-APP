@@ -1,15 +1,17 @@
 import { el, substituirConteudo } from '../../../shared/utils/dom.js';
 import { criarPageHeader } from '../../../layout/page-header.js';
 import { criarSearchField } from '../../../shared/components/search-field.js';
-import { criarFilterBar } from '../../../shared/components/filter-bar.js';
 import { criarDataTable } from '../../../shared/components/data-table.js';
 import { criarPagination } from '../../../shared/components/pagination.js';
 import { criarListState } from '../../../shared/components/list-state.js';
 import { criarActionMenu } from '../../../shared/components/action-menu.js';
 import { confirmarAcao } from '../../../shared/components/confirm-dialog.js';
 import { mostrarToast } from '../../../shared/components/toast.js';
-import { formatarData } from '../../../shared/utils/dates.js';
+import { formatarData, opcoesDeAno } from '../../../shared/utils/dates.js';
+import { icone } from '../../../layout/icons.js';
 import { getCurrentUser } from '../../../core/auth.js';
+import { criarPeriodo } from '../../dashboard/dashboard.periodo.js';
+import { listarAnosComRecebimentos } from '../../../shared/services/relatorios.service.js';
 import {
   calcularTotalCentavos,
   calcularTotalQuantidadeKg,
@@ -26,12 +28,13 @@ import {
 import { abrirFormularioRecebimento } from './recebimentos.form.js';
 import { abrirDetalheRecebimento } from './recebimentos.detalhe.js';
 
-export function renderizarRecebimentos() {
+export function renderizarRecebimentos(contexto) {
+  const agora = new Date();
+
   const estado = {
     q: '',
-    agricultorId: '',
-    dataInicial: '',
-    dataFinal: '',
+    mes: agora.getMonth() + 1,
+    ano: agora.getFullYear(),
     page: 0,
     size: TAMANHO_PAGINA,
     sort: 'dataEntrega',
@@ -45,6 +48,18 @@ export function renderizarRecebimentos() {
   let agricultoresPromise = null;
   let produtosPromise = null;
 
+  const periodo = criarPeriodo({
+    idPrefixo: 'recebimentos-periodo',
+    rotulo: 'Período dos recebimentos',
+    opcoesAno: [],
+    aoAplicar: ({ mes, ano }) => {
+      estado.mes = mes;
+      estado.ano = ano;
+      estado.page = 0;
+      carregar();
+    }
+  });
+
   const busca = criarSearchField({
     rotulo: 'Pesquisar recebimentos',
     placeholder: 'Buscar por agricultor, CPF, DAP ou recebedor',
@@ -55,21 +70,19 @@ export function renderizarRecebimentos() {
     }
   });
 
-  const filtrosWrap = el('div', { class: 'recebimentos__filtros' }, [
-    criarListState({ estado: 'carregando', mensagem: 'Carregando filtros...' })
-  ]);
-
   const botaoNova = el('button', {
     type: 'button',
     class: 'btn btn--primary',
-    text: 'Adicionar nota',
     onClick: abrirNova
-  });
+  }, [
+    el('span', { class: 'icone', html: icone('add'), 'aria-hidden': 'true' }),
+    el('span', { text: 'Adicionar nota' })
+  ]);
 
   const cabecalho = criarPageHeader({
     titulo: 'Notas diárias',
     descricao: 'Registro dos produtos entregues pelos agricultores.',
-    acoes: [botaoNova]
+    acoes: [periodo.elemento, botaoNova]
   });
 
   const colunas = [
@@ -160,8 +173,7 @@ export function renderizarRecebimentos() {
   const raiz = el('div', { class: 'recebimentos' }, [
     cabecalho,
     el('section', { class: 'card recebimentos__controles' }, [
-      el('div', { class: 'recebimentos__busca' }, [busca.elemento]),
-      filtrosWrap
+      el('div', { class: 'recebimentos__busca' }, [busca.elemento])
     ]),
     el('section', { class: 'card' }, [areaLista])
   ]);
@@ -184,47 +196,7 @@ export function renderizarRecebimentos() {
   }
 
   function temFiltros() {
-    return Boolean(estado.q || estado.agricultorId || estado.dataInicial || estado.dataFinal);
-  }
-
-  function montarFiltros(agricultores) {
-    const barra = criarFilterBar({
-      campos: [
-        { nome: 'dataInicial', rotulo: 'Data inicial', tipo: 'data' },
-        { nome: 'dataFinal', rotulo: 'Data final', tipo: 'data' },
-        {
-          nome: 'agricultor',
-          rotulo: 'Agricultor',
-          tipo: 'select',
-          placeholder: 'Agricultores',
-          opcoes: agricultores.map((agricultor) => ({
-            valor: String(agricultor.id),
-            rotulo: agricultor.nome
-          }))
-        }
-      ],
-      aoAplicar: aplicarFiltros,
-      aoLimpar: () => {
-        estado.q = '';
-        busca.limpar();
-      }
-    });
-    substituirConteudo(filtrosWrap, barra.elemento);
-  }
-
-  function aplicarFiltros(valores) {
-    const dataInicial = valores.dataInicial || '';
-    const dataFinal = valores.dataFinal || '';
-    if (dataInicial && dataFinal && dataInicial > dataFinal) {
-      mostrarToast('A data inicial não pode ser posterior à data final.', { tipo: 'erro' });
-      return;
-    }
-
-    estado.dataInicial = dataInicial;
-    estado.dataFinal = dataFinal;
-    estado.agricultorId = valores.agricultor || '';
-    estado.page = 0;
-    carregar();
+    return Boolean(estado.q);
   }
 
   function aoOrdenar(campo) {
@@ -248,9 +220,8 @@ export function renderizarRecebimentos() {
 
     try {
       const pagina = await listarRecebimentos({
-        agricultorId: estado.agricultorId,
-        dataInicial: estado.dataInicial,
-        dataFinal: estado.dataFinal,
+        mes: estado.mes,
+        ano: estado.ano,
         q: estado.q,
         page: estado.page,
         size: estado.size,
@@ -271,7 +242,9 @@ export function renderizarRecebimentos() {
         carregando: false,
         ordenacao: { campo: estado.sort, direcao: estado.direction },
         vazio: 'Nenhum recebimento encontrado.',
-        detalheVazio: temFiltros() ? 'Ajuste a busca ou os filtros.' : null
+        detalheVazio: temFiltros()
+          ? 'Ajuste a busca ou o período selecionado.'
+          : 'Nenhum registro para o período selecionado.'
       });
       paginacao.atualizar({
         pagina: pagina.page,
@@ -366,14 +339,52 @@ export function renderizarRecebimentos() {
     carregar();
   }
 
-  carregar();
+  async function inicializar() {
+    let opcoesAno;
+    try {
+      opcoesAno = opcoesDeAno(await listarAnosComRecebimentos());
+    } catch (erro) {
+      if (erro && erro.name === 'AbortError') return;
+      substituirConteudo(
+        areaLista,
+        criarListState({
+          estado: 'erro',
+          mensagem: 'Não foi possível carregar os anos disponíveis.',
+          detalhe: erro && erro.message ? erro.message : null,
+          aoTentarNovamente: () => inicializar()
+        })
+      );
+      return;
+    }
 
-  carregarAgricultores()
-    .then((agricultores) => montarFiltros(agricultores))
-    .catch(() => {
-      montarFiltros([]);
-      mostrarToast('Não foi possível carregar os agricultores para o filtro.', { tipo: 'erro' });
-    });
+    const anos = opcoesAno.map((opcao) => Number(opcao.valor));
+    periodo.definirOpcoesAno(opcoesAno);
+    const inicial = resolverPeriodoInicial(contexto && contexto.consulta, anos);
+    if (inicial) {
+      estado.mes = inicial.mes;
+      estado.ano = inicial.ano;
+      periodo.definirPeriodo(inicial.mes, inicial.ano);
+    }
+    carregar();
+  }
+
+  queueMicrotask(() => inicializar());
 
   return raiz;
+}
+
+function resolverPeriodoInicial(consulta, anos) {
+  const mes = Number(consulta && consulta.get('mes'));
+  const ano = Number(consulta && consulta.get('ano'));
+  const agora = new Date();
+  const anoAtual = agora.getFullYear();
+
+  if (Number.isInteger(mes) && mes >= 1 && mes <= 12
+      && Number.isInteger(ano) && anos.includes(ano)) {
+    return { mes, ano };
+  }
+
+  const anoPadrao = anos.includes(anoAtual) ? anoAtual : anos[0];
+  if (!anoPadrao) return null;
+  return { mes: agora.getMonth() + 1, ano: anoPadrao };
 }

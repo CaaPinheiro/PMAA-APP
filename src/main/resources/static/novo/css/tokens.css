@@ -26,7 +26,7 @@
 
   --font-size-page-title: 32px;
   --font-size-section-title: 20px;
-  --font-size-content: 13px;
+  --font-size-content: 16px;
   --font-size-label: 14px;
   --font-size-button: 14px;
 
@@ -49,6 +49,7 @@
   --sidebar-width-collapsed: 64px;
   --border-width: 1px;
   --border-radius: 6px;
+  --border-radius-large: 20px;
   --shadow-card: 0 4px 24px rgb(0 0 0 / 4%);
   --shadow-dialog: 0 4px 24px rgb(0 0 0 / 4%);
 }

@@ -28,13 +28,15 @@ public class EntregaAgricultorController {
             @RequestParam(required = false) Long agricultorId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicial,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFinal,
+            @RequestParam(required = false) Integer mes,
+            @RequestParam(required = false) Integer ano,
             @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "0") Integer page,
             @RequestParam(defaultValue = "10") Integer size,
             @RequestParam(defaultValue = "dataEntrega") String sort,
             @RequestParam(defaultValue = "DESC") String direction) {
         return service.listarDTO(
-                agricultorId, dataInicial, dataFinal, q, page, size, sort, direction);
+                agricultorId, dataInicial, dataFinal, mes, ano, q, page, size, sort, direction);
     }
 
     @GetMapping("/{id}")

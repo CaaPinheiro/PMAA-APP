@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
@@ -65,9 +66,41 @@ public class EntregaAgricultorService {
                                                   Integer size,
                                                   String sort,
                                                   String direction) {
+        return buscarPaginado(agricultorId, dataInicial, dataFinal, null, null,
+                q, page, size, sort, direction);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<EntregaAgricultor> buscarPaginado(Long agricultorId,
+                                                  LocalDate dataInicial,
+                                                  LocalDate dataFinal,
+                                                  Integer mes,
+                                                  Integer ano,
+                                                  String q,
+                                                  Integer page,
+                                                  Integer size,
+                                                  String sort,
+                                                  String direction) {
         Paginacao.Parametros paginacao = Paginacao.validar(page, size);
         if (dataInicial != null && dataFinal != null && dataInicial.isAfter(dataFinal)) {
             throw new RegraNegocioException("Data inicial nao pode ser posterior a data final");
+        }
+
+        LocalDate inicio = dataInicial;
+        LocalDate fim = dataFinal;
+        if ((mes == null) != (ano == null)) {
+            throw new RegraNegocioException("Informe mes e ano juntos, ou nenhum dos dois");
+        }
+        if (mes != null) {
+            validarPeriodo(mes, ano);
+            YearMonth periodo = YearMonth.of(ano, mes);
+            LocalDate inicioPeriodo = periodo.atDay(1);
+            LocalDate fimPeriodo = periodo.atEndOfMonth();
+            inicio = inicio == null || inicioPeriodo.isAfter(inicio) ? inicioPeriodo : inicio;
+            fim = fim == null || fimPeriodo.isBefore(fim) ? fimPeriodo : fim;
+            if (inicio.isAfter(fim)) {
+                throw new RegraNegocioException("Data inicial nao pode ser posterior a data final");
+            }
         }
 
         String campo = sort == null ? "dataEntrega" : sort.trim();
@@ -83,7 +116,7 @@ public class EntregaAgricultorService {
         Pageable pageable = PageRequest.of(paginacao.pagina(), paginacao.tamanho(), ordenacao);
 
         Page<Long> idsPage = entregaRepository.buscarIdsPaginado(
-                agricultorId, dataInicial, dataFinal, textoOuNulo(q), pageable);
+                agricultorId, inicio, fim, textoOuNulo(q), pageable);
         List<Long> ids = idsPage.getContent();
         if (ids.isEmpty()) {
             return new PageImpl<>(List.of(), pageable, idsPage.getTotalElements());
@@ -107,8 +140,24 @@ public class EntregaAgricultorService {
                                                  Integer size,
                                                  String sort,
                                                  String direction) {
+        return listarDTO(agricultorId, dataInicial, dataFinal, null, null,
+                q, page, size, sort, direction);
+    }
+
+    @Transactional(readOnly = true)
+    public PaginaEntregasAgricultorDTO listarDTO(Long agricultorId,
+                                                 LocalDate dataInicial,
+                                                 LocalDate dataFinal,
+                                                 Integer mes,
+                                                 Integer ano,
+                                                 String q,
+                                                 Integer page,
+                                                 Integer size,
+                                                 String sort,
+                                                 String direction) {
         Page<ConsultaEntregaAgricultorDTO> pagina = buscarPaginadoDTO(
-                agricultorId, dataInicial, dataFinal, q, page, size, sort, direction);
+                agricultorId, dataInicial, dataFinal, mes, ano,
+                q, page, size, sort, direction);
         return new PaginaEntregasAgricultorDTO(
                 pagina.getContent(),
                 pagina.getNumber(),
@@ -128,8 +177,33 @@ public class EntregaAgricultorService {
                                                                  Integer size,
                                                                  String sort,
                                                                  String direction) {
-        return buscarPaginado(agricultorId, dataInicial, dataFinal, q, page, size, sort, direction)
+        return buscarPaginadoDTO(agricultorId, dataInicial, dataFinal, null, null,
+                q, page, size, sort, direction);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<ConsultaEntregaAgricultorDTO> buscarPaginadoDTO(Long agricultorId,
+                                                                 LocalDate dataInicial,
+                                                                 LocalDate dataFinal,
+                                                                 Integer mes,
+                                                                 Integer ano,
+                                                                 String q,
+                                                                 Integer page,
+                                                                 Integer size,
+                                                                 String sort,
+                                                                 String direction) {
+        return buscarPaginado(agricultorId, dataInicial, dataFinal, mes, ano,
+                q, page, size, sort, direction)
                 .map(mapper::toConsultaDTO);
+    }
+
+    private void validarPeriodo(int mes, int ano) {
+        if (mes < 1 || mes > 12) {
+            throw new RegraNegocioException("Mes invalido: " + mes);
+        }
+        if (ano < 2000 || ano > 2100) {
+            throw new RegraNegocioException("Ano invalido: " + ano);
+        }
     }
 
     private String textoOuNulo(String valor) {

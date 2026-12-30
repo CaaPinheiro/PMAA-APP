@@ -7,6 +7,7 @@ import { criarListState } from '../../shared/components/list-state.js';
 import { criarActionMenu } from '../../shared/components/action-menu.js';
 import { confirmarAcao } from '../../shared/components/confirm-dialog.js';
 import { mostrarToast } from '../../shared/components/toast.js';
+import { icone } from '../../layout/icons.js';
 import { formatarDocumento, formatarTelefone, textoOuTraco } from '../../shared/utils/formatters.js';
 import { formatarData } from '../../shared/utils/dates.js';
 import {
@@ -49,9 +50,11 @@ export function renderizarAgricultores() {
   const botaoNovo = el('button', {
     type: 'button',
     class: 'btn btn--primary',
-    text: 'Novo agricultor',
     onClick: abrirNovo
-  });
+  }, [
+    el('span', { class: 'icone', html: icone('add'), 'aria-hidden': 'true' }),
+    el('span', { text: 'Novo agricultor' })
+  ]);
 
   const cabecalho = criarPageHeader({
     titulo: 'Agricultores',

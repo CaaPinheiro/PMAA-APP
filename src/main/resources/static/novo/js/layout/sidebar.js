@@ -44,7 +44,7 @@ const NAVEGACAO_ADMINISTRACAO = [
   {
     rotulo: 'Saldo',
     caminho: '/saldos',
-    icone: 'dashboard',
+    icone: 'saldo',
     papeis: [ROLES.ADMINISTRADOR]
   },
   {
@@ -235,10 +235,9 @@ export function criarSidebar({ aoSair, aoAlterarSenha, aoAlternarRecolhimento })
     { class: 'sidebar__brand', href: urlPara('/dashboard'), 'data-nav': '', 'aria-label': 'Integra PMAA' },
     [
       el('img', {
-        src: APP_BASE + '/assets/brand/logotipo-integra-pmaa.svg',
+        src: APP_BASE + '/assets/brand/logotipo-integra-pmaa-branco.svg',
         alt: 'Integra PMAA',
-        width: 119,
-        height: 24
+        width: 124,
       })
     ]
   );

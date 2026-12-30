@@ -5,25 +5,28 @@
  */
 
 /* ---------- Dashboard ---------- */
-.dashboard .page-actions {
+.dashboard .page-actions,
+.recebimentos .page-actions {
   align-items: flex-start;
   column-gap: var(--spacing-3);
 }
 
 .dashboard-periodo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: repeat(2, 150px);
+  align-items: start;
   gap: var(--spacing-3);
+  min-inline-size: 0;
 }
 
 .dashboard-periodo__campo {
-  flex: 0 0 150px;
+  min-inline-size: 0;
 }
 
 .dashboard-periodo__campo .field__control {
   min-block-size: 40px;
   padding-inline-end: calc(var(--spacing-8) + var(--spacing-1));
+  -webkit-appearance: none;
   appearance: none;
 }
 
@@ -41,7 +44,7 @@
 }
 
 .dashboard-periodo__erro {
-  flex: 1 0 100%;
+  grid-column: 1 / -1;
   margin: 0;
   color: var(--color-error);
   font-size: 12px;
@@ -85,6 +88,11 @@
 .dashboard .indicator-card {
   gap: var(--spacing-2);
   padding: var(--spacing-8);
+}
+
+.dashboard .indicator-card:not(.indicator-card--destaque)
+  .indicator-card__valor:not(.indicator-card__valor--vazio) {
+  color: var(--color-primary);
 }
 
 .dashboard-tabelas {
@@ -131,16 +139,14 @@
 }
 
 @media (max-width: 767px) {
-  .dashboard .page-actions {
+  .dashboard .page-actions,
+  .recebimentos .page-actions {
     inline-size: 100%;
   }
 
   .dashboard-periodo {
     inline-size: 100%;
-  }
-
-  .dashboard-periodo__campo {
-    flex: 1 1 120px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .dashboard-indicadores {
@@ -259,12 +265,16 @@
 }
 
 /* ---------- Recebimentos: Notas diárias ---------- */
+.funcionarios,
+.beneficiarios,
+.produtos,
 .recebimentos {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-5);
 }
 
+.produtos__controles,
 .recebimentos__controles {
   display: flex;
   flex-direction: column;
@@ -272,11 +282,7 @@
 }
 
 .recebimentos__busca {
-  max-inline-size: 480px;
-}
-
-.recebimentos__filtros {
-  min-block-size: 44px;
+  inline-size: 100%;
 }
 
 .recebimentos__lista {
@@ -746,22 +752,6 @@
   padding: var(--spacing-4);
 }
 
-.notas-mensais__periodo {
-  display: flex;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: var(--spacing-3);
-}
-
-.notas-mensais__campo {
-  flex: 0 1 190px;
-}
-
-.notas-mensais__erro-periodo {
-  flex: 1 0 100%;
-  margin: 0;
-}
-
 .notas-mensais__resultado {
   display: flex;
   flex-direction: column;
@@ -779,18 +769,13 @@
   font-size: var(--font-size-section-title);
 }
 
-.notas-mensais__orgao,
 .notas-mensais__referencia {
   margin: 0;
   color: var(--color-text-secondary);
   font-size: 12px;
-}
-
-.notas-mensais__referencia {
   font-weight: var(--font-weight-semibold);
 }
 
-.notas-mensais__resumo,
 .notas-mensais__agricultores {
   display: flex;
   flex-direction: column;
@@ -800,21 +785,6 @@
 .notas-mensais__titulo-secao {
   margin: 0;
   font-size: var(--font-size-section-title);
-}
-
-.notas-mensais__indicadores {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--spacing-3);
-}
-
-.notas-mensais__indicadores .indicator-card {
-  padding: var(--spacing-4);
-}
-
-.notas-mensais__indicadores .indicator-card__valor {
-  font-size: 22px;
-  overflow-wrap: anywhere;
 }
 
 .notas-mensais__secao {
@@ -886,32 +856,13 @@
   font-weight: var(--font-weight-semibold);
 }
 
-.notas-mensais__instrucao,
 .notas-mensais__nota-autorizacao {
   margin: 0;
   color: var(--color-text-secondary);
   font-size: 12px;
 }
 
-@media (min-width: 1024px) {
-  .notas-mensais__indicadores {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 767px) {
-  .notas-mensais__campo {
-    flex: 1 1 130px;
-  }
-
-  .notas-mensais__periodo > .btn {
-    flex: 1 1 100%;
-  }
-
-  .notas-mensais__indicadores {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .notas-mensais__agricultor {
     padding: var(--spacing-4);
   }
@@ -933,7 +884,6 @@
   }
 
   .notas-mensais__identificacao,
-  .notas-mensais__resumo,
   .notas-mensais__secao,
   .notas-mensais__agricultores,
   .notas-mensais__nota-autorizacao {
@@ -955,27 +905,6 @@
 
   .notas-mensais__identificacao {
     padding: 0;
-  }
-
-  .notas-mensais__indicadores {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--spacing-2);
-  }
-
-  .notas-mensais__indicadores .indicator-card {
-    padding: var(--spacing-3);
-    box-shadow: none;
-    break-inside: avoid;
-  }
-
-  .notas-mensais__indicadores .indicator-card--destaque {
-    border-color: var(--color-border);
-    background-color: var(--color-surface);
-    color: var(--color-text-primary);
-  }
-
-  .notas-mensais__indicadores .indicator-card--destaque .indicator-card__rotulo {
-    color: var(--color-text-secondary);
   }
 
   .notas-mensais__secao,
@@ -1011,7 +940,6 @@
     break-inside: avoid;
   }
 
-  .notas-mensais__orgao,
   .notas-mensais__referencia,
   .notas-mensais__identificadores,
   .notas-mensais__nota-autorizacao {

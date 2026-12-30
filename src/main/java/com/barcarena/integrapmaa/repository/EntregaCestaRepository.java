@@ -72,6 +72,11 @@ public interface EntregaCestaRepository extends JpaRepository<EntregaCesta, Long
     @Query("SELECT MAX(e.dataEntrega) FROM EntregaCesta e")
     LocalDate buscarDataMaisRecente();
 
+    /** Anos com entregas registradas, usados nos filtros do Dashboard. */
+    @Query("SELECT DISTINCT YEAR(e.dataEntrega) FROM EntregaCesta e " +
+           "ORDER BY YEAR(e.dataEntrega) DESC")
+    List<Integer> buscarAnosComRegistros();
+
     @Query("SELECT e FROM EntregaCesta e " +
            "WHERE MONTH(e.dataEntrega) = :mes AND YEAR(e.dataEntrega) = :ano " +
            "ORDER BY e.dataEntrega DESC, e.id DESC")

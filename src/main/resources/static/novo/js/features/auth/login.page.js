@@ -1,5 +1,6 @@
 import { el } from '../../shared/utils/dom.js';
 import { consumirAviso, login } from '../../core/auth.js';
+import { APP_BASE } from '../../core/config.js';
 import { PARAM_REDIRECT, navegar } from '../../core/router.js';
 
 function destinoSeguro(consulta) {
@@ -10,7 +11,6 @@ function destinoSeguro(consulta) {
   return destino;
 }
 
-/** Tela de login (Fase 1: estrutura e integração; fidelidade visual na Fase 2). */
 export function renderizarLogin(contexto = {}) {
   const erro = el('div', { class: 'alert alert--error', role: 'alert', hidden: true });
 
@@ -82,18 +82,25 @@ export function renderizarLogin(contexto = {}) {
     }
   });
 
+  const marca = el('h1', { class: 'login-brand' }, [
+    el('img', {
+      src: APP_BASE + '/assets/brand/logotipo-integra-pmaa-verde.svg',
+      alt: 'Integra PMAA',
+      width: 124
+    })
+  ]);
+
   const tela = el('div', { class: 'login-screen' }, [
-    el('div', { class: 'login-card' }, [
-      el('h1', { class: 'login-brand' }, [
-        el('span', { text: 'integra' }),
-        el('strong', { text: 'PMAA' })
-      ]),
-      el('p', {
-        class: 'login-subtitle',
-        text: 'Programa Municipal de Aquisição de Alimentos'
-      }),
-      el('p', { class: 'login-subtitle', text: 'Prefeitura Municipal de Barcarena - PA' }),
-      formulario
+    el('div', { class: 'login-container' }, [
+      el('div', { class: 'login-card' }, [
+        marca,
+        el('p', { class: 'login-subtitle' }, [
+          'Programa Municipal de Aquisição de Alimentos',
+          el('br'),
+          'Prefeitura Municipal de Barcarena - PA'
+        ]),
+        formulario
+      ])
     ])
   ]);
 

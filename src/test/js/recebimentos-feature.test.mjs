@@ -17,7 +17,7 @@ const {
 } = await import(
   '../../main/resources/static/novo/js/features/recebimentos/notas-diarias/recebimentos.calculos.js'
 );
-const { criarRecebimento } = await import(
+const { criarRecebimento, listarRecebimentos } = await import(
   '../../main/resources/static/novo/js/features/recebimentos/notas-diarias/recebimentos.service.js'
 );
 const { mensagemDapVencida } = await import(
@@ -204,6 +204,38 @@ test('comprovante usa DTO persistido e cálculos compartilhados para itens e tot
   assert.equal(dados.totalValorFormatado, 'R$ 0,02');
 });
 
+test('listagem combina periodo mensal e busca textual na mesma consulta', async () => {
+  const fetchOriginal = globalThis.fetch;
+  let urlRequisitada = '';
+  globalThis.fetch = async (url) => {
+    urlRequisitada = String(url);
+    return new Response(JSON.stringify({
+      content: [],
+      page: 0,
+      size: 10,
+      totalElements: 0,
+      totalPages: 0
+    }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' }
+    });
+  };
+
+  try {
+    await listarRecebimentos({ mes: 5, ano: 2026, q: 'Maria' });
+    const parametros = new URL(urlRequisitada, 'http://localhost').searchParams;
+
+    assert.equal(parametros.get('mes'), '5');
+    assert.equal(parametros.get('ano'), '2026');
+    assert.equal(parametros.get('q'), 'Maria');
+    assert.equal(parametros.has('dataInicial'), false);
+    assert.equal(parametros.has('dataFinal'), false);
+    assert.equal(parametros.has('agricultorId'), false);
+  } finally {
+    globalThis.fetch = fetchOriginal;
+  }
+});
+
 test('detalhe disponibiliza o comprovante após cadastro e em consultas posteriores', async () => {
   const [detalhe, comprovante, pagina] = await Promise.all([
     readFile(new URL('recebimentos.detalhe.js', diretorioFeature), 'utf8'),
@@ -217,4 +249,112 @@ test('detalhe disponibiliza o comprovante após cadastro e em consultas posterio
   assert.match(comprovante, /textoOuTraco\(responsavel\.nome\)/);
   assert.match(comprovante, /aoAcionar: \(\) => window\.print\(\)/);
   assert.match(comprovante, /fecharAoAcionar: false/);
+});
+
+test('notas mensais reutilizam o filtro da Dashboard e atualizam o relatório ao trocar o período', async () => {
+  const pagina = await readFile(new URL(
+    '../../main/resources/static/novo/js/features/recebimentos/notas-mensais/notas-mensais.page.js',
+    import.meta.url
+  ), 'utf8');
+
+  assert.match(pagina,
+    /import \{ criarPeriodo \} from '\.\.\/\.\.\/dashboard\/dashboard\.periodo\.js'/);
+  assert.match(pagina, /aoAplicar: \(\{ mes, ano \}\) => carregarRelatorio\(mes, ano\)/);
+  assert.doesNotMatch(pagina, /Gerar relatório/);
+  assert.match(pagina, /Imprimir \/ Salvar em PDF/);
+});
+
+test('serviço compartilhado centraliza a consulta de anos com recebimentos', async () => {
+  const [compartilhado, notasMensaisServico, recebimentosServico] = await Promise.all([
+    readFile(new URL(
+      '../../main/resources/static/novo/js/shared/services/relatorios.service.js',
+      import.meta.url
+    ), 'utf8'),
+    readFile(new URL(
+      '../../main/resources/static/novo/js/features/recebimentos/notas-mensais/notas-mensais.service.js',
+      import.meta.url
+    ), 'utf8'),
+    readFile(new URL(
+      '../../main/resources/static/novo/js/features/recebimentos/notas-diarias/recebimentos.service.js',
+      import.meta.url
+    ), 'utf8')
+  ]);
+
+  assert.match(compartilhado, /apiGet\('\/relatorios\/entregas-agricultores\/anos'/);
+  assert.match(compartilhado, /export function listarAnosComRecebimentos/);
+  assert.doesNotMatch(notasMensaisServico, /entregas-agricultores\/anos/);
+  assert.doesNotMatch(recebimentosServico, /entregas-agricultores\/anos/);
+});
+
+test('notas mensais e notas diárias consomem o serviço compartilhado de anos', async () => {
+  const [notasMensais, recebimentos] = await Promise.all([
+    readFile(new URL(
+      '../../main/resources/static/novo/js/features/recebimentos/notas-mensais/notas-mensais.page.js',
+      import.meta.url
+    ), 'utf8'),
+    readFile(new URL(
+      '../../main/resources/static/novo/js/features/recebimentos/notas-diarias/recebimentos.page.js',
+      import.meta.url
+    ), 'utf8')
+  ]);
+
+  for (const pagina of [notasMensais, recebimentos]) {
+    assert.match(pagina,
+      /import \{ listarAnosComRecebimentos \} from '\.\.\/\.\.\/\.\.\/shared\/services\/relatorios\.service\.js'/);
+    assert.match(pagina, /listarAnosComRecebimentos/);
+    assert.match(pagina, /opcoesDeAno\(/);
+    assert.match(pagina, /periodo\.definirOpcoesAno\(/);
+    assert.doesNotMatch(pagina, /normalizarAnos\(/);
+    assert.doesNotMatch(pagina, /ANO_MINIMO|ANO_MAXIMO|OPCOES_ANO/);
+  }
+  assert.match(notasMensais, /anos\.length === 0/);
+});
+
+test('dashboard e notas diárias carregam os anos disponíveis pela API', async () => {
+  const [dashboardPage, dashboardService, diariasPage, diariasService] = await Promise.all([
+    readFile(new URL(
+      '../../main/resources/static/novo/js/features/dashboard/dashboard.page.js',
+      import.meta.url
+    ), 'utf8'),
+    readFile(new URL(
+      '../../main/resources/static/novo/js/features/dashboard/dashboard.service.js',
+      import.meta.url
+    ), 'utf8'),
+    readFile(new URL(
+      '../../main/resources/static/novo/js/features/recebimentos/notas-diarias/recebimentos.page.js',
+      import.meta.url
+    ), 'utf8'),
+    readFile(new URL(
+      '../../main/resources/static/novo/js/features/recebimentos/notas-diarias/recebimentos.service.js',
+      import.meta.url
+    ), 'utf8')
+  ]);
+
+  assert.match(dashboardService, /apiGet\('\/relatorios\/anos'/);
+  assert.doesNotMatch(dashboardService, /entregas-agricultores\/anos/);
+  assert.match(dashboardPage, /listarAnosDashboard/);
+  assert.match(dashboardPage, /periodo\.definirOpcoesAno\(/);
+  assert.match(dashboardPage, /opcoesAno: \[\]/);
+
+  assert.match(diariasPage, /listarAnosComRecebimentos/);
+  assert.match(diariasPage, /periodo\.definirOpcoesAno\(/);
+  assert.match(diariasPage, /opcoesAno: \[\]/);
+  assert.doesNotMatch(diariasService, /relatorios/);
+});
+
+test('normalizarAnos remove duplicados, ordena do mais recente e não descarta anos válidos', async () => {
+  const { normalizarAnos, opcoesDeAno } = await import(
+    '../../main/resources/static/novo/js/shared/utils/dates.js'
+  );
+
+  assert.deepEqual(normalizarAnos(['2024', 2026, 2024, '2025', 1999, 2101]),
+    [2101, 2026, 2025, 2024, 1999]);
+  assert.deepEqual(normalizarAnos([null, 'abc', -1, 0]), []);
+  assert.deepEqual(normalizarAnos([]), []);
+  assert.deepEqual(normalizarAnos(null), []);
+  assert.deepEqual(opcoesDeAno([]), []);
+  assert.deepEqual(opcoesDeAno(['2025', 2025, 2024]), [
+    { valor: '2025', rotulo: '2025' },
+    { valor: '2024', rotulo: '2024' }
+  ]);
 });

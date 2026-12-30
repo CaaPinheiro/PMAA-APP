@@ -132,6 +132,28 @@ integra-pmaa/
 
 > Alterações em `.css`, `.js` e `.html` aparecem recarregando a página (Ctrl+F5). Alterações em `.java` exigem reiniciar o sistema.
 
+### Modo desenvolvimento: front recarrega sem reiniciar
+
+Para editar HTML/CSS/JS e ver o resultado apenas atualizando o navegador (F5),
+sem recompilar e sem reiniciar o sistema, rode com o perfil `dev`:
+
+```bash
+# Linux / Mac
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+
+# Windows
+mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
+Nesse modo o Spring serve os arquivos direto de `src/main/resources/static`
+(veja `application-dev.properties`) e sem cache, então toda alteração aparece
+no próximo F5. O `spring-boot-devtools` também reinicia a aplicação
+automaticamente quando o backend muda; para o navegador recarregar sozinho,
+instale a extensão **LiveReload** (porta 35729).
+
+Isso é só para desenvolvimento: o `.jar` e o `.exe` continuam usando os
+arquivos empacotados, e o `devtools` fica de fora do pacote final.
+
 ---
 
 ## 🌐 API REST

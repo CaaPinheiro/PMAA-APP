@@ -36,3 +36,7 @@ export function buscarResumo({ mes = null, ano = null, signal } = {}) {
   const consulta = parametros.toString();
   return apiGet('/relatorios/resumo' + (consulta ? '?' + consulta : ''), { signal });
 }
+
+export function listarAnosDashboard({ signal } = {}) {
+  return apiGet('/relatorios/anos', { signal });
+}

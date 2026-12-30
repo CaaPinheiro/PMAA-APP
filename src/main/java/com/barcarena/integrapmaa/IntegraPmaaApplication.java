@@ -12,6 +12,11 @@ public class IntegraPmaaApplication {
         try {
             SpringApplication.run(IntegraPmaaApplication.class, args);
         } catch (Exception e) {
+            // O spring-boot-devtools usa esta excecao para encerrar a thread
+            // original e recarregar a aplicacao; nao e uma falha real.
+            if (e.getClass().getName().contains("SilentExitException")) {
+                return;
+            }
             explicarFalha(e);
             System.exit(1);
         }

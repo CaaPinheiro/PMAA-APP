@@ -58,6 +58,10 @@ public interface EntregaAgricultorRepository extends JpaRepository<EntregaAgricu
     @Query("SELECT MAX(e.dataEntrega) FROM EntregaAgricultor e")
     LocalDate buscarDataMaisRecente();
 
+    @Query("SELECT DISTINCT YEAR(e.dataEntrega) FROM EntregaAgricultor e " +
+           "ORDER BY YEAR(e.dataEntrega) DESC")
+    List<Integer> buscarAnosComRegistros();
+
     @Query("SELECT e FROM EntregaAgricultor e " +
            "WHERE MONTH(e.dataEntrega) = :mes AND YEAR(e.dataEntrega) = :ano " +
            "ORDER BY e.dataEntrega DESC, e.id DESC")

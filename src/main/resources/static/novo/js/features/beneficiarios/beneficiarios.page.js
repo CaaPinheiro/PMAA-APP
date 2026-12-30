@@ -6,6 +6,7 @@ import { criarDataTable } from '../../shared/components/data-table.js';
 import { criarListState } from '../../shared/components/list-state.js';
 import { criarSearchField } from '../../shared/components/search-field.js';
 import { mostrarToast } from '../../shared/components/toast.js';
+import { icone } from '../../layout/icons.js';
 import { formatarTelefone, textoOuTraco } from '../../shared/utils/formatters.js';
 import { normalizarTexto } from '../../shared/utils/texto.js';
 import { FAIXAS_ETARIAS, TIPOS_REFEICAO } from './beneficiarios.constants.js';
@@ -36,9 +37,11 @@ export function renderizarBeneficiarios() {
       el('button', {
         type: 'button',
         class: 'btn btn--primary',
-        text: 'Novo beneficiário',
         onClick: abrirNovo
-      })
+      }, [
+        el('span', { class: 'icone', html: icone('add'), 'aria-hidden': 'true' }),
+        el('span', { text: 'Novo beneficiário' })
+      ])
     ]
   });
 

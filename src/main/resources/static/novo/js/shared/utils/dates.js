@@ -104,6 +104,20 @@ export function anosDisponiveis(quantidade = 6, referencia = new Date().getFullY
   return anos.map((ano) => ({ valor: ano, rotulo: ano }));
 }
 
+export function normalizarAnos(valores) {
+  if (!Array.isArray(valores)) return [];
+  return [...new Set(valores.map(Number))]
+    .filter((ano) => Number.isInteger(ano) && ano > 0)
+    .sort((a, b) => b - a);
+}
+
+export function opcoesDeAno(valores) {
+  return normalizarAnos(valores).map((ano) => ({
+    valor: String(ano),
+    rotulo: String(ano)
+  }));
+}
+
 export function mesAtual() {
   return String(new Date().getMonth() + 1);
 }

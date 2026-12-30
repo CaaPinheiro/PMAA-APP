@@ -2,26 +2,36 @@ import { el, limpar } from '../../shared/utils/dom.js';
 import { anosDisponiveis, opcoesDeMes } from '../../shared/utils/dates.js';
 import { icone } from '../../layout/icons.js';
 
-const ID_MES = 'dashboard-periodo-mes';
-const ID_ANO = 'dashboard-periodo-ano';
-
 /**
- * Seletor de período do Dashboard.
- * @param {{ aoAplicar?: (periodo: { mes: number, ano: number }) => void }} [opcoes]
+ * Seletor de período mensal.
+ * @param {{
+ *   aoAplicar?: (periodo: { mes: number, ano: number }) => void,
+ *   idPrefixo?: string,
+ *   rotulo?: string,
+ *   opcoesAno?: Array<{ valor: string, rotulo: string }>
+ * }} [opcoes]
  */
-export function criarPeriodo({ aoAplicar } = {}) {
+export function criarPeriodo({
+  aoAplicar,
+  idPrefixo = 'dashboard-periodo',
+  rotulo = 'Período dos indicadores',
+  opcoesAno = anosDisponiveis()
+} = {}) {
   const anosExtras = new Set();
+  let opcoesAnoAtuais = opcoesAno;
+  const idMes = `${idPrefixo}-mes`;
+  const idAno = `${idPrefixo}-ano`;
 
   const selectMes = el(
     'select',
-    { id: ID_MES, class: 'field__control', required: true },
+    { id: idMes, class: 'field__control', required: true },
     opcoesDeMes().map((opcao) => el('option', { value: opcao.valor, text: opcao.rotulo }))
   );
   selectMes.insertBefore(el('option', { value: '', text: 'Mês' }), selectMes.firstChild);
   selectMes.value = '';
 
-  const selectAno = el('select', { id: ID_ANO, class: 'field__control', required: true });
-  reconstruirAnos(selectAno, anosExtras);
+  const selectAno = el('select', { id: idAno, class: 'field__control', required: true });
+  reconstruirAnos(selectAno, anosExtras, opcoesAnoAtuais);
 
   const erro = el('p', {
     class: 'dashboard-periodo__erro',
@@ -33,10 +43,10 @@ export function criarPeriodo({ aoAplicar } = {}) {
     class: 'dashboard-periodo',
     novalidate: true,
     role: 'group',
-    'aria-label': 'Período dos indicadores'
+    'aria-label': rotulo
   }, [
-    criarCampoPeriodo(ID_MES, 'Mês', selectMes),
-    criarCampoPeriodo(ID_ANO, 'Ano', selectAno),
+    criarCampoPeriodo(idMes, 'Mês', selectMes),
+    criarCampoPeriodo(idAno, 'Ano', selectAno),
     erro
   ]);
 
@@ -98,13 +108,18 @@ export function criarPeriodo({ aoAplicar } = {}) {
       : '';
 
     anosExtras.add(anoTexto);
-    reconstruirAnos(selectAno, anosExtras);
+    reconstruirAnos(selectAno, anosExtras, opcoesAnoAtuais);
     selectAno.value = anoTexto;
 
     limparErros();
   }
 
-  return { elemento: formulario, definirPeriodo, definirErro };
+  function definirOpcoesAno(novasOpcoes) {
+    opcoesAnoAtuais = Array.isArray(novasOpcoes) ? novasOpcoes : [];
+    reconstruirAnos(selectAno, anosExtras, opcoesAnoAtuais);
+  }
+
+  return { elemento: formulario, definirPeriodo, definirErro, definirOpcoesAno };
 }
 
 function criarCampoPeriodo(id, rotulo, select) {
@@ -121,12 +136,12 @@ function criarCampoPeriodo(id, rotulo, select) {
   ]);
 }
 
-function reconstruirAnos(select, anosExtras) {
+function reconstruirAnos(select, anosExtras, opcoesAno) {
   const valorAtual = select.value;
   limpar(select);
   select.appendChild(el('option', { value: '', text: 'Ano' }));
 
-  const valores = new Set(anosDisponiveis().map((opcao) => opcao.valor));
+  const valores = new Set(opcoesAno.map((opcao) => opcao.valor));
   anosExtras.forEach((ano) => valores.add(ano));
 
   [...valores]

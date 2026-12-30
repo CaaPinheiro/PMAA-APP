@@ -1112,6 +1112,52 @@ class EntregaAgricultorApiCaracterizacaoTest {
         }
 
         @Test
+        @DisplayName("filtro por mes e ano retorna somente o periodo informado")
+        void filtroPorMesEAno() throws Exception {
+            cadastrarRecebimento(maria.getId(), "2026-04-30", item(macaxeira.getId(), 1.0));
+            cadastrarRecebimento(maria.getId(), "2026-05-01", item(macaxeira.getId(), 2.0));
+            cadastrarRecebimento(maria.getId(), "2026-05-31", item(macaxeira.getId(), 3.0));
+            cadastrarRecebimento(maria.getId(), "2026-06-01", item(macaxeira.getId(), 4.0));
+
+            JsonNode maio = conteudo(getJson(URL + "?mes=5&ano=2026"));
+
+            assertThat(maio).hasSize(2);
+            assertThat(maio.get(0).get("dataEntrega").asText()).isEqualTo("2026-05-31");
+            assertThat(maio.get(1).get("dataEntrega").asText()).isEqualTo("2026-05-01");
+        }
+
+        @Test
+        @DisplayName("filtro mensal combinado com pesquisa textual")
+        void filtroMensalCombinadoComPesquisa() throws Exception {
+            cadastrarRecebimento(maria.getId(), "2026-05-10", item(macaxeira.getId(), 1.0));
+            cadastrarRecebimento(maria.getId(), "2026-06-10", item(macaxeira.getId(), 1.0));
+            cadastrarRecebimento(joao.getId(), "2026-05-11", item(banana.getId(), 1.0));
+
+            JsonNode lista = conteudo(getJson(URL + "?mes=5&ano=2026&q=Maria"));
+
+            assertThat(lista).hasSize(1);
+            assertThat(lista.get(0).get("agricultor").get("nome").asText()).isEqualTo("Maria da Silva");
+            assertThat(lista.get(0).get("dataEntrega").asText()).isEqualTo("2026-05-10");
+        }
+
+        @Test
+        @DisplayName("mes e ano validos sao obrigatorios juntos")
+        void mesEAnoObrigatoriosJuntos() throws Exception {
+            mockMvc.perform(get(URL + "?mes=5").header("Authorization", bearer(atendente)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.mensagem",
+                            containsString("Informe mes e ano juntos")));
+
+            mockMvc.perform(get(URL + "?mes=13&ano=2026").header("Authorization", bearer(atendente)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.mensagem", containsString("Mes invalido")));
+
+            mockMvc.perform(get(URL + "?mes=5&ano=1999").header("Authorization", bearer(atendente)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.mensagem", containsString("Ano invalido")));
+        }
+
+        @Test
         @DisplayName("filtro sem resultado retorna content vazio")
         void filtroSemResultadoRetornaVazio() throws Exception {
             cadastrarRecebimento(maria.getId(), "2026-05-10", item(macaxeira.getId(), 1.0));

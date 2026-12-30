@@ -4,11 +4,11 @@ import { criarIndicatorCard } from '../../shared/components/indicator-card.js';
 import { criarDataTable } from '../../shared/components/data-table.js';
 import { criarListState } from '../../shared/components/list-state.js';
 import { formatarQuantidade } from '../../shared/utils/formatters.js';
-import { formatarData, nomeDoMes } from '../../shared/utils/dates.js';
+import { formatarData, nomeDoMes, opcoesDeAno } from '../../shared/utils/dates.js';
 import { urlPara } from '../../core/router.js';
 import { icone } from '../../layout/icons.js';
 import { criarPeriodo } from './dashboard.periodo.js';
-import { buscarResumo } from './dashboard.service.js';
+import { buscarResumo, listarAnosDashboard } from './dashboard.service.js';
 
 const MENSAGEM_ERRO_GERAL = 'Não foi possível carregar o Dashboard.';
 const MENSAGEM_INDISPONIVEL = 'Informação indisponível para o período.';
@@ -22,6 +22,7 @@ export function renderizarDashboard() {
   let dadosAtuais = null;
 
   const periodo = criarPeriodo({
+    opcoesAno: [],
     aoAplicar: ({ mes, ano }) => carregar({ mes, ano })
   });
 
@@ -317,7 +318,16 @@ export function renderizarDashboard() {
     }
   }
 
-  queueMicrotask(() => carregar());
+  async function inicializar() {
+    try {
+      periodo.definirOpcoesAno(opcoesDeAno(await listarAnosDashboard()));
+    } catch (falha) {
+      if (falha && falha.name === 'AbortError') return;
+    }
+    carregar();
+  }
+
+  queueMicrotask(() => inicializar());
 
   return raiz;
 }
