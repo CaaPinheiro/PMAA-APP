@@ -64,7 +64,7 @@ export function renderizarDashboard() {
   );
 
   const entregues = criarTabela({
-    titulo: 'Últimos produtos entregues',
+    titulo: 'Últimas cestas entregues',
     rotuloColuna: 'Beneficiário',
     rotuloAcao: 'Ver mais entregas do período',
     caminhoNotas: '/entregas/notas-diarias',
@@ -101,14 +101,14 @@ export function renderizarDashboard() {
       criarIndicatorCard({
         rotulo: 'Valor recebido',
         valor: valorDoResumo(resumo, 'valorRecebidoMes'),
-        descricao: 'Total dos produtos recebidos no período',
+        descricao: 'Valor total dos produtos recebidos no período',
         destaque: true,
         formato: 'moeda'
       }),
       criarIndicatorCard({
         rotulo: 'Produtos entregues',
         valor: valorDoResumo(resumo, 'quantidadeDistribuidaKgMes'),
-        descricao: 'Total de produtos entregues no período',
+        descricao: 'Peso total dos produtos entregues no período',
         formato: 'quantidade',
         unidade: 'kg'
       }),

@@ -15,13 +15,14 @@ import { abrirFormularioProduto } from './produtos.form.js';
 export function renderizarProdutos() {
   const estado = { busca: '', produtos: [], carregados: false };
   let sequenciaCarregamento = 0;
+  let controlador = null;
 
   const busca = criarSearchField({
     rotulo: 'Pesquisar produtos',
     placeholder: 'Buscar por nome',
     aoBuscar: (texto) => {
       estado.busca = texto;
-      atualizarTabela();
+      carregar();
     }
   });
 
@@ -80,13 +81,15 @@ export function renderizarProdutos() {
   return raiz;
 
   async function carregar() {
+    if (controlador) controlador.abort();
+    controlador = new AbortController();
     const atual = ++sequenciaCarregamento;
     estado.carregados = false;
     tabela.atualizar({ carregando: true });
     substituirConteudo(areaLista, tabela.elemento);
 
     try {
-      const resposta = await listarProdutos();
+      const resposta = await listarProdutos(estado.busca, { signal: controlador.signal });
       if (atual !== sequenciaCarregamento) return;
       if (!Array.isArray(resposta)) {
         throw new Error('A resposta da lista de produtos é inválida.');
@@ -95,6 +98,7 @@ export function renderizarProdutos() {
       estado.carregados = true;
       atualizarTabela();
     } catch (erro) {
+      if (erro && erro.name === 'AbortError') return;
       if (atual !== sequenciaCarregamento) return;
       substituirConteudo(
         areaLista,
@@ -111,10 +115,7 @@ export function renderizarProdutos() {
   function atualizarTabela() {
     if (!estado.carregados) return;
 
-    const termo = estado.busca.toLocaleLowerCase('pt-BR');
-    const produtos = estado.produtos.filter((produto) =>
-      String(produto.nome || '').toLocaleLowerCase('pt-BR').includes(termo)
-    );
+    const produtos = estado.produtos;
 
     tabela.atualizar({
       linhas: produtos,

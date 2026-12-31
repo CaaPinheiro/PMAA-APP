@@ -24,8 +24,8 @@ public class ProdutoController {
     private final ProdutoMapper mapper;
 
     @GetMapping
-    public List<ProdutoRespostaDTO> listar() {
-        return service.listarAtivos().stream()
+    public List<ProdutoRespostaDTO> listar(@RequestParam(required = false) String q) {
+        return service.listarAtivos(q).stream()
                 .map(mapper::toProdutoRespostaDTO)
                 .toList();
     }

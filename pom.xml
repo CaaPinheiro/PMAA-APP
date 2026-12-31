@@ -75,7 +75,7 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
-        <!-- Apenas para desenvolvimento: reinicio automatico e LiveReload.
+        <!-- Apenas para desenvolvimento: reinicia automatico e LiveReload.
              O spring-boot-maven-plugin exclui esta dependencia do jar final. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

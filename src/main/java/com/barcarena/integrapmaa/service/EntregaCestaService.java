@@ -11,6 +11,7 @@ import com.barcarena.integrapmaa.model.*;
 import com.barcarena.integrapmaa.repository.*;
 import com.barcarena.integrapmaa.util.Paginacao;
 import com.barcarena.integrapmaa.util.PrecisaoDecimal;
+import com.barcarena.integrapmaa.util.TextoNormalizador;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -18,10 +19,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.text.Normalizer;
 import java.time.LocalDate;
 import java.math.BigDecimal;
-import java.util.Locale;
 
 /** RF04 - Registro da entrega de cestas as entidades beneficiarias. */
 @Service
@@ -39,7 +38,7 @@ public class EntregaCestaService {
         Paginacao.Parametros paginacao = Paginacao.validar(page, size);
         Pageable pageable = PageRequest.of(paginacao.pagina(), paginacao.tamanho());
         Page<EntregaCestaResumoDTO> resultados = entregaRepository.buscarResumosPaginados(
-                beneficiarioId, normalizarBusca(busca), pageable);
+                beneficiarioId, TextoNormalizador.normalizarBusca(busca), pageable);
         return new PaginaEntregaCestaDTO(
                 resultados.getContent(),
                 resultados.getNumber(),
@@ -66,15 +65,6 @@ public class EntregaCestaService {
                     "A quantidade de cestas nao pode ultrapassar " + Integer.MAX_VALUE);
         }
         return valor.intValueExact();
-    }
-
-    private String normalizarBusca(String busca) {
-        if (busca == null || busca.isBlank()) {
-            return null;
-        }
-        return Normalizer.normalize(busca.trim(), Normalizer.Form.NFD)
-                .replaceAll("\\p{M}+", "")
-                .toLowerCase(Locale.ROOT);
     }
 
     public EntregaCesta buscarPorId(Long id) {

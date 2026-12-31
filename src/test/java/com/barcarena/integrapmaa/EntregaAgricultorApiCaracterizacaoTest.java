@@ -1191,6 +1191,22 @@ class EntregaAgricultorApiCaracterizacaoTest {
         }
 
         @Test
+        @DisplayName("pesquisa por nome do agricultor ignora acentos e caixa")
+        void pesquisaPorNomeDoAgricultorIgnoraAcentos() throws Exception {
+            Agricultor jose = agricultorRepository.save(Agricultor.builder()
+                    .nome("José Conceição").cpf("33344455566").numeroDap("DAP-JOSE")
+                    .validadeDap(LocalDate.of(2030, 12, 31)).ativo(true).build());
+            cadastrarRecebimento(jose.getId(), "2026-05-10", item(macaxeira.getId(), 1.0));
+            cadastrarRecebimento(maria.getId(), "2026-05-11", item(banana.getId(), 1.0));
+
+            JsonNode lista = conteudo(getJson(URL + "?q=jose conceicao"));
+
+            assertThat(lista).hasSize(1);
+            assertThat(lista.get(0).get("agricultor").get("nome").asText()).isEqualTo("José Conceição");
+            assertThat(conteudo(getJson(URL + "?q=CONCEICAO"))).hasSize(1);
+        }
+
+        @Test
         @DisplayName("pesquisa por CPF e por DAP do agricultor")
         void pesquisaPorCpfEDap() throws Exception {
             cadastrarRecebimento(maria.getId(), "2026-05-10", item(macaxeira.getId(), 1.0));

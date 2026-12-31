@@ -282,7 +282,7 @@ class PagamentoSnapshotIntegrationTest {
     @DisplayName("agrupamento usa id do produto e preco e preserva nomes com separador")
     void agrupamentoSeparaProdutosEPrecosSemColisaoTextual() {
         Produto primeiro = salvarProduto("Abobora|Especial", "2.00");
-        Produto segundo = salvarProduto("Abobora|Especial", "2.00");
+        Produto segundo = salvarProduto("Abobora|Especial B", "2.00");
         registrarEntrega(LocalDate.of(2026, 5, 1), item(primeiro, "1.000"), item(segundo, "1.000"));
 
         primeiro.setPrecoKg(new BigDecimal("3.00"));

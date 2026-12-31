@@ -9,5 +9,8 @@ import java.util.List;
 @Repository
 public interface ProdutoRepository extends JpaRepository<Produto, Long> {
     List<Produto> findByAtivoTrueOrderByNome();
+    List<Produto> findByAtivoTrueAndNomeNormalizadoContainingOrderByNome(String nomeNormalizado);
     long countByAtivoTrue();
+    boolean existsByNomeNormalizado(String nomeNormalizado);
+    boolean existsByNomeNormalizadoAndIdNot(String nomeNormalizado, Long id);
 }

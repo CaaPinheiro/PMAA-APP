@@ -79,10 +79,13 @@ public interface EntregaAgricultorRepository extends JpaRepository<EntregaAgricu
               and (:dataInicial is null or e.dataEntrega >= :dataInicial)
               and (:dataFinal is null or e.dataEntrega <= :dataFinal)
               and (:q is null or (
-                    lower(e.agricultor.nome) like lower(concat('%', :q, '%'))
-                 or lower(e.agricultor.cpf) like lower(concat('%', :q, '%'))
-                 or lower(e.agricultor.numeroDap) like lower(concat('%', :q, '%'))
-                 or lower(coalesce(r.nome, '')) like lower(concat('%', :q, '%'))
+                    function('translate', lower(e.agricultor.nome), 'áàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ', 'aaaaeeiooouucaaaaeeiooouuc')
+                        like concat('%', :q, '%')
+                 or lower(e.agricultor.cpf) like concat('%', :q, '%')
+                 or function('translate', lower(e.agricultor.numeroDap), 'áàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ', 'aaaaeeiooouucaaaaeeiooouuc')
+                        like concat('%', :q, '%')
+                 or function('translate', lower(coalesce(r.nome, '')), 'áàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ', 'aaaaeeiooouucaaaaeeiooouuc')
+                        like concat('%', :q, '%')
               ))
             """,
             countQuery = """
@@ -92,10 +95,13 @@ public interface EntregaAgricultorRepository extends JpaRepository<EntregaAgricu
               and (:dataInicial is null or e.dataEntrega >= :dataInicial)
               and (:dataFinal is null or e.dataEntrega <= :dataFinal)
               and (:q is null or (
-                    lower(e.agricultor.nome) like lower(concat('%', :q, '%'))
-                 or lower(e.agricultor.cpf) like lower(concat('%', :q, '%'))
-                 or lower(e.agricultor.numeroDap) like lower(concat('%', :q, '%'))
-                 or lower(coalesce(r.nome, '')) like lower(concat('%', :q, '%'))
+                    function('translate', lower(e.agricultor.nome), 'áàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ', 'aaaaeeiooouucaaaaeeiooouuc')
+                        like concat('%', :q, '%')
+                 or lower(e.agricultor.cpf) like concat('%', :q, '%')
+                 or function('translate', lower(e.agricultor.numeroDap), 'áàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ', 'aaaaeeiooouucaaaaeeiooouuc')
+                        like concat('%', :q, '%')
+                 or function('translate', lower(coalesce(r.nome, '')), 'áàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ', 'aaaaeeiooouucaaaaeeiooouuc')
+                        like concat('%', :q, '%')
               ))
             """)
     Page<Long> buscarIdsPaginado(@Param("agricultorId") Long agricultorId,

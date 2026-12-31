@@ -159,6 +159,16 @@ class AgricultorPaginacaoIntegrationTest {
         }
 
         @Test
+        @DisplayName("pesquisa por nome ignora acentos e caixa")
+        void pesquisaPorNomeIgnoraAcentos() throws Exception {
+            criar("José Conceição", "66666666666", "DAP-600", "Barcarena", "PA", "2029-01-01", true);
+
+            assertThat(nomes(consultar("?q=jose conceicao"))).containsExactly("José Conceição");
+            assertThat(nomes(consultar("?q=JOSÉ"))).containsExactly("José Conceição");
+            assertThat(nomes(consultar("?q=conceicao"))).containsExactly("José Conceição");
+        }
+
+        @Test
         @DisplayName("pesquisa sem resultados retorna pagina vazia")
         void pesquisaSemResultados() throws Exception {
             JsonNode pagina = consultar("?q=inexistente");

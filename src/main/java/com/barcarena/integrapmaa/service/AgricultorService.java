@@ -12,6 +12,7 @@ import com.barcarena.integrapmaa.model.Produto;
 import com.barcarena.integrapmaa.repository.AgricultorRepository;
 import com.barcarena.integrapmaa.repository.ProdutoRepository;
 import com.barcarena.integrapmaa.util.Paginacao;
+import com.barcarena.integrapmaa.util.TextoNormalizador;
 import com.barcarena.integrapmaa.validation.CpfUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -254,10 +255,11 @@ public class AgricultorService {
 
         String texto = textoOuNulo(q);
         String cpf = cpfDeBusca(texto);
+        String termoNormalizado = TextoNormalizador.normalizarBusca(texto);
         Sort ordenacao = Sort.by(direcao, CAMPOS_ORDENACAO.get(campo)).and(Sort.by("id"));
         Pageable pageable = PageRequest.of(paginacao.pagina(), paginacao.tamanho(), ordenacao);
 
-        Page<Long> idsPage = repository.buscarIdsPaginado(texto, cpf, pageable);
+        Page<Long> idsPage = repository.buscarIdsPaginado(termoNormalizado, cpf, pageable);
         List<Long> ids = idsPage.getContent();
         if (ids.isEmpty()) {
             return new PageImpl<>(List.of(), pageable, idsPage.getTotalElements());

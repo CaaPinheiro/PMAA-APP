@@ -171,17 +171,12 @@
 }
 
 .user-menu__avatar {
-  display: grid;
   flex: 0 0 auto;
-  place-items: center;
   inline-size: 36px;
   block-size: 36px;
   border-radius: 50%;
+  object-fit: cover;
   background-color: var(--color-primary);
-  color: var(--color-text-inverse);
-  font-size: var(--font-size-label);
-  font-weight: var(--font-weight-semibold);
-  text-transform: uppercase;
 }
 
 .user-menu__info {

@@ -36,8 +36,10 @@ public interface AgricultorRepository extends JpaRepository<Agricultor, Long> {
             select a.id from Agricultor a
             where a.ativo = true
               and (:q is null or (
-                    lower(a.nome) like lower(concat('%', :q, '%'))
-                 or lower(a.numeroDap) like lower(concat('%', :q, '%'))
+                    function('translate', lower(a.nome), 'áàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ', 'aaaaeeiooouucaaaaeeiooouuc')
+                        like concat('%', :q, '%')
+                 or function('translate', lower(a.numeroDap), 'áàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ', 'aaaaeeiooouucaaaaeeiooouuc')
+                        like concat('%', :q, '%')
                  or (:cpf is not null and a.cpf like concat('%', :cpf, '%'))
               ))
             """,
@@ -45,8 +47,10 @@ public interface AgricultorRepository extends JpaRepository<Agricultor, Long> {
             select count(a.id) from Agricultor a
             where a.ativo = true
               and (:q is null or (
-                    lower(a.nome) like lower(concat('%', :q, '%'))
-                 or lower(a.numeroDap) like lower(concat('%', :q, '%'))
+                    function('translate', lower(a.nome), 'áàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ', 'aaaaeeiooouucaaaaeeiooouuc')
+                        like concat('%', :q, '%')
+                 or function('translate', lower(a.numeroDap), 'áàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ', 'aaaaeeiooouucaaaaeeiooouuc')
+                        like concat('%', :q, '%')
                  or (:cpf is not null and a.cpf like concat('%', :cpf, '%'))
               ))
             """)

@@ -1,5 +1,6 @@
 import { el } from '../shared/utils/dom.js';
 import { roleLabel } from '../core/permissions.js';
+import { APP_BASE } from '../core/config.js';
 import { icone } from './icons.js';
 
 /**
@@ -12,7 +13,12 @@ import { icone } from './icons.js';
 export function criarMenuUsuario({ aoSair, aoAlterarSenha }) {
   const nome = el('span', { class: 'user-menu__name' });
   const papel = el('span', { class: 'user-menu__role' });
-  const avatar = el('span', { class: 'user-menu__avatar', 'aria-hidden': 'true', text: '?' });
+  const avatar = el('img', {
+    class: 'user-menu__avatar',
+    src: APP_BASE + '/assets/avatar/cat-avatar.svg',
+    alt: '',
+    'aria-hidden': 'true'
+  });
 
   const itemSair = el(
     'button',
@@ -135,7 +141,6 @@ export function criarMenuUsuario({ aoSair, aoAlterarSenha }) {
 
     nome.textContent = texto;
     papel.textContent = perfil;
-    avatar.textContent = texto.trim().charAt(0) || '?';
     gatilho.title = texto + ' — ' + perfil;
   }
 

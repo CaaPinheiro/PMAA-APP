@@ -34,9 +34,9 @@ public interface EntregaCestaRepository extends JpaRepository<EntregaCesta, Long
             LEFT JOIN e.itens i
             WHERE (:beneficiarioId IS NULL OR b.id = :beneficiarioId)
               AND (:q IS NULL OR
-                   function('translate', lower(b.nome), 'áàâãéêíóôõúüç', 'aaaaeeiooouuc')
+                   function('translate', lower(b.nome), 'áàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ', 'aaaaeeiooouucaaaaeeiooouuc')
                        LIKE concat('%', :q, '%') OR
-                   function('translate', lower(b.responsavel), 'áàâãéêíóôõúüç', 'aaaaeeiooouuc')
+                   function('translate', lower(b.responsavel), 'áàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ', 'aaaaeeiooouucaaaaeeiooouuc')
                        LIKE concat('%', :q, '%'))
             GROUP BY e.id, b.id, b.nome, b.responsavel, f.id, f.nome,
                      e.dataEntrega, e.quantidadeCestas
@@ -48,9 +48,9 @@ public interface EntregaCestaRepository extends JpaRepository<EntregaCesta, Long
                     JOIN e.beneficiario b
                     WHERE (:beneficiarioId IS NULL OR b.id = :beneficiarioId)
                       AND (:q IS NULL OR
-                           function('translate', lower(b.nome), 'áàâãéêíóôõúüç', 'aaaaeeiooouuc')
+                           function('translate', lower(b.nome), 'áàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ', 'aaaaeeiooouucaaaaeeiooouuc')
                                LIKE concat('%', :q, '%') OR
-                           function('translate', lower(b.responsavel), 'áàâãéêíóôõúüç', 'aaaaeeiooouuc')
+                           function('translate', lower(b.responsavel), 'áàâãéêíóôõúüçÁÀÂÃÉÊÍÓÔÕÚÜÇ', 'aaaaeeiooouucaaaaeeiooouuc')
                                LIKE concat('%', :q, '%'))
                     """)
     Page<EntregaCestaResumoDTO> buscarResumosPaginados(

@@ -10,6 +10,7 @@ import com.barcarena.integrapmaa.model.*;
 import com.barcarena.integrapmaa.repository.*;
 import com.barcarena.integrapmaa.util.Paginacao;
 import com.barcarena.integrapmaa.util.PrecisaoDecimal;
+import com.barcarena.integrapmaa.util.TextoNormalizador;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -116,7 +117,7 @@ public class EntregaAgricultorService {
         Pageable pageable = PageRequest.of(paginacao.pagina(), paginacao.tamanho(), ordenacao);
 
         Page<Long> idsPage = entregaRepository.buscarIdsPaginado(
-                agricultorId, inicio, fim, textoOuNulo(q), pageable);
+                agricultorId, inicio, fim, TextoNormalizador.normalizarBusca(q), pageable);
         List<Long> ids = idsPage.getContent();
         if (ids.isEmpty()) {
             return new PageImpl<>(List.of(), pageable, idsPage.getTotalElements());
